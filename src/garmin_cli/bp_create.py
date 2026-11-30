@@ -36,6 +36,12 @@ def create_bp(args: argparse.Namespace, connect: Connect) -> Any:
         timestamp=at,
         notes=args.notes,
     )
+    pulse = "" if args.pulse is None else f", pulse {args.pulse},"
+    print(
+        f"garmin: Logged blood pressure {args.systolic}/{args.diastolic}{pulse} "
+        f"at {at[:16].replace('T', ' ')}.",
+        file=sys.stderr,
+    )
     # The POST answer has no `version`, the reading's ID; the stored reading has.
     day = at[:10]
     data = client.get_blood_pressure(day, day)
@@ -49,12 +55,6 @@ def create_bp(args: argparse.Namespace, connect: Connect) -> Any:
         and reading.get("pulse") == args.pulse
     ]
     reading = max(stored, key=lambda reading: reading["version"], default=posted)
-    pulse = "" if args.pulse is None else f", pulse {args.pulse},"
-    print(
-        f"garmin: Logged blood pressure {args.systolic}/{args.diastolic}{pulse} "
-        f"at {at[:16].replace('T', ' ')}.",
-        file=sys.stderr,
-    )
     return bp_record(reading)
 
 

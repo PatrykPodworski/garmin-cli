@@ -305,7 +305,9 @@ punctuation and the spaces between words; a word can be part of a longer one
 ## Output and errors
 
 Results are JSON on stdout. An error is one stderr line,
-`garmin: <What happened.> <What to do.>`.
+`garmin: <What happened.> <What to do.>`. A command that changes data also prints one
+`garmin: …` stderr line once Garmin accepts the change, for example
+`garmin: Logged weight 82.4 kg at 2026-07-05 07:30.`
 
 Match the message first, then the exit code:
 

@@ -1,5 +1,6 @@
 import argparse
 import math
+import sys
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -80,6 +81,9 @@ def add_activity(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     types = [activity_type["typeKey"] for activity_type in client.get_activity_types()]
     require_type(args.type, types, args.parser.fail)
+    # ponytail: the type key title-cased, close to Garmin's display names;
+    # read the names from Garmin if one turns out wrong.
+    name = args.name or args.type.replace("_", " ").title()
     # The payload of garminconnect's `create_manual_activity`, which cannot send
     # calories: without them Garmin estimates far fewer than its web form does.
     summary: dict[str, Any] = {
@@ -94,14 +98,14 @@ def add_activity(args: argparse.Namespace, connect: Connect) -> Any:
             "activityTypeDTO": {"typeKey": args.type},
             "accessControlRuleDTO": {"typeId": 2, "typeKey": "private"},
             "timeZoneUnitDTO": {"unitKey": time_zone},
-            # ponytail: the type key title-cased, close to Garmin's display names;
-            # read the names from Garmin if one turns out wrong.
-            "activityName": args.name or args.type.replace("_", " ").title(),
+            "activityName": name,
             "metadataDTO": {"autoCalcCalories": args.calories is None},
             "summaryDTO": summary,
         }
     )
-    shown = argparse.Namespace(id=str(created["activityId"]), raw=False)
+    activity_id = created["activityId"]
+    print(f'garmin: Created activity "{name}" (ID {activity_id}).', file=sys.stderr)
+    shown = argparse.Namespace(id=str(activity_id), raw=False)
     return activity(shown, lambda: client)
 
 

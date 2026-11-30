@@ -73,7 +73,8 @@ This repository is public. Never commit real Garmin data.
   - Validate arguments before any client call; a bad one exits 2 (#62, #71).
   - Fetch the target first, so an unknown ID exits 1 before the write (#78, #88, #92).
   - On success, stdout shows the stored record, never `null` (#67), and stderr gets
-    one `garmin: …` confirmation line (#73, batch decision on #88).
+    one `garmin: …` confirmation line, printed right after Garmin accepts the write
+    and before any read-back (#73, batch decision on #88).
   - Delete runs without a prompt and offers `--dry-run` (#78).
 
 ## Errors

@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from typing import Any
 
@@ -66,11 +67,38 @@ def test_weight_add_no_body_prints_logged_values(
     assert run_health(client, capsys, "weight", "add", *argv) == logged
 
 
+@pytest.mark.parametrize(
+    ("argv", "line"),
+    [
+        (["82.4"], "garmin: Logged weight 82.4 kg at 2026-07-05 07:30.\n"),
+        (["82"], "garmin: Logged weight 82 kg at 2026-07-05 07:30.\n"),
+        (
+            ["181.5", "--unit", "lbs", "--at", "2026-07-06 21:05"],
+            "garmin: Logged weight 181.5 lbs at 2026-07-06 21:05.\n",
+        ),
+    ],
+)
+def test_weight_add_confirms_on_stderr(
+    argv: list[str],
+    line: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(weight_add, "datetime", FrozenDatetime)
+    client = FakeClient(add_weigh_in=CREATED)
+
+    assert main(["weight", "add", *argv], connect=lambda: client) == 0
+    out = capsys.readouterr()
+    assert (json.loads(out.out), out.err) == (CREATED, line)
+
+
 def test_weight_add_garmin_error(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(add_weigh_in=GarminConnectConnectionError("Server error"))
 
     assert main(["weight", "add", "82.4"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert out.err == (
         "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
         "Server error). Check your internet connection and try again.\n"
     )

@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, fail_after
 from garminconnect import GarminConnectConnectionError
 from test_sleep import NIGHT, run_sleep
 
@@ -107,6 +107,45 @@ def test_sleep_set_start_after_midnight_is_the_same_day(
     # 2026-07-05 00:30 and 07:00 local.
     assert client.calls[1] == put_call(1783204200000, 1783227600000, nap=1200)
     assert client.calls[1][2]["json"]["sleepTimeSeconds"] == 23400
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "line"),
+    [
+        ("23:10", "06:45", "2026-07-04 23:10 - 2026-07-05 06:45"),
+        ("00:30", "07:00", "2026-07-05 00:30 - 2026-07-05 07:00"),
+    ],
+)
+def test_sleep_set_confirms_on_stderr(
+    start: str, end: str, line: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = sleep_client()
+
+    assert run_sleep(client, "set", "2026-07-05", "--start", start, "--end", end) == 0
+    out = capsys.readouterr()
+    assert json.loads(out.out)["start"] == SUMMARY_START
+    assert out.err == f"garmin: Set your sleep to {line}.\n"
+
+
+def test_sleep_set_read_back_error_after_the_put_still_confirms(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = sleep_client()
+    fail_after(
+        client, "put", "get_sleep_data", GarminConnectConnectionError("Server error")
+    )
+
+    assert (
+        run_sleep(client, "set", "2026-07-05", "--start", "23:10", "--end", "06:45")
+        == 1
+    )
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert out.err == (
+        "garmin: Set your sleep to 2026-07-04 23:10 - 2026-07-05 06:45.\n"
+        "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
+        "Server error). Check your internet connection and try again.\n"
+    )
 
 
 def test_sleep_set_night_of_takes_the_lights_out_date(

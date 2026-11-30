@@ -107,6 +107,24 @@ def test_bp_create_logs_reading(capsys: pytest.CaptureFixture[str]) -> None:
     ]
 
 
+def test_bp_create_read_back_error_still_confirms(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = create_client(stored=GarminConnectConnectionError("Server error"))
+
+    result = run(
+        ["bp", "create", "124", "81", "--at", "2026-07-06 21:05"], client, capsys
+    )
+
+    assert result == (
+        1,
+        "",
+        "garmin: Logged blood pressure 124/81 at 2026-07-06 21:05.\n"
+        "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
+        "Server error). Check your internet connection and try again.\n",
+    )
+
+
 def test_bp_create_without_pulse(capsys: pytest.CaptureFixture[str]) -> None:
     client = create_client(
         readings(
