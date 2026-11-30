@@ -15,7 +15,7 @@ def weigh_in_id(value: str) -> int:
     if number < 1:
         raise argparse.ArgumentTypeError(
             f"Invalid weigh-in ID '{value}'. "
-            "Run 'garmin weight --from DATE --to DATE' to list IDs."
+            "Run 'garmin weight list --from DATE --to DATE' to list IDs."
         )
     return number
 
@@ -36,7 +36,7 @@ def delete_weight(args: argparse.Namespace, connect: Connect) -> Any:
     if metric is None:
         raise GarminCliError(
             f"No weigh-in with ID {args.id} on {day}.",
-            f"Run 'garmin weight --from {day} --to {day}' to list its IDs.",
+            f"Run 'garmin weight list --from {day} --to {day}' to list its IDs.",
         )
     at = wall_clock(metric["date"]).strftime("%H:%M")
     what = f"the weigh-in of {day} {at} ({round(metric['weight'] / 1000, 2)} kg)"
@@ -56,7 +56,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--dry-run shows what would be deleted.",
     )
     delete_parser.add_argument(
-        "id", type=weigh_in_id, help="weigh-in ID from 'garmin weight'"
+        "id", type=weigh_in_id, help="weigh-in ID from 'garmin weight list'"
     )
     delete_parser.add_argument(
         "--date",

@@ -54,15 +54,15 @@ def set_sleep(args: argparse.Namespace, connect: Connect) -> Any:
     return summarize(fetch(args, client, "sleepTimeSeconds"))
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin sleep set` into this one command name. Without a `help`,
-    # `garmin --help` leaves it out; `garmin sleep --help` names it.
-    set_parser = subparsers.add_parser(
-        "sleep set",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    set_parser = commands.add_parser(
+        "set",
+        help="move one night's sleep start and end",
         description="Like 'Adjust sleep times' in the Garmin Connect app. `date` "
-        "is the wake-up date, as in 'garmin sleep'. Times are local HH:MM; the end "
-        "is on the wake-up date, and a start later than the end is on the evening "
-        "before. Prints the updated night; Garmin may update the sleep score later.",
+        "is the wake-up date, as in 'garmin sleep view'. Times are local HH:MM; the "
+        "end is on the wake-up date, and a start later than the end is on the "
+        "evening before. Prints the updated night; Garmin may update the sleep score "
+        "later.",
     )
     add_night_arguments(set_parser)
     for flag in ("--start", "--end"):

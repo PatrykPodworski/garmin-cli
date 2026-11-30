@@ -58,22 +58,16 @@ def blood_pressure(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(
-    subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]",
-) -> tuple[
-    "argparse._SubParsersAction[argparse.ArgumentParser]",
-    "argparse._SubParsersAction[argparse.ArgumentParser]",
-]:
-    """Returns the `weight` and `bp` commands, for the write modules to add theirs."""
-    weight_parser = subparsers.add_parser("weight", help="weigh-ins in a date range")
-    bp_parser = subparsers.add_parser("bp", help="blood pressure in a date range")
-    for parser, run in ((weight_parser, weight), (bp_parser, blood_pressure)):
-        add_range_arguments(parser, date.today())
-        parser.add_argument(
+    weight_commands: "argparse._SubParsersAction[argparse.ArgumentParser]",
+    bp_commands: "argparse._SubParsersAction[argparse.ArgumentParser]",
+) -> None:
+    for commands, run, help in (
+        (weight_commands, weight, "weigh-ins in a date range"),
+        (bp_commands, blood_pressure, "blood pressure in a date range"),
+    ):
+        list_parser = commands.add_parser("list", help=help)
+        add_range_arguments(list_parser, date.today())
+        list_parser.add_argument(
             "--raw", action="store_true", help="print the full Garmin response"
         )
-        parser.set_defaults(run=run, parser=parser)
-    # Optional, so `garmin weight --from …` and `garmin bp --from …` list records.
-    return (
-        weight_parser.add_subparsers(dest="subcommand", metavar="{add,delete}"),
-        bp_parser.add_subparsers(dest="subcommand", metavar="{create,delete}"),
-    )
+        list_parser.set_defaults(run=run, parser=list_parser)

@@ -5,7 +5,7 @@ from typing import Any
 from garmin_cli import strength
 from garmin_cli.client import Connect
 from garmin_cli.errors import GarminCliError
-from garmin_cli.workout_add import read_strength, read_workout
+from garmin_cli.workout_create import read_strength, read_workout
 from garmin_cli.workouts import describe, fetch_workout, workout_id
 
 
@@ -18,7 +18,8 @@ def edit_workout(args: argparse.Namespace, connect: Connect) -> Any:
         if sport != strength.STRENGTH["sportTypeKey"]:
             raise GarminCliError(
                 f"Workout {args.id} is not a strength workout.",
-                "Check the ID with 'garmin workouts', or edit it without --strength.",
+                "Check the ID with 'garmin workout list', or edit it without "
+                "--strength.",
             )
         # The short format has no owner, which the `--raw` round trip carries.
         workout = {**workout, "ownerId": target.get("ownerId")}
@@ -35,18 +36,18 @@ def edit_workout(args: argparse.Namespace, connect: Connect) -> Any:
     return describe(stored)
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin workout edit` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out.
-    edit_parser = subparsers.add_parser(
-        "workout edit",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    edit_parser = commands.add_parser(
+        "edit",
+        help="replace a workout in the workout library",
         description="Replaces a workout in the Garmin Connect workout library with "
-        "the workout in Garmin's own JSON format, the shape 'garmin workout ID --raw' "
-        "prints. --strength reads the short strength workout file of 'garmin workout "
-        "add --strength' instead. The workout keeps its ID and its calendar entries.",
+        "the workout in Garmin's own JSON format, the shape 'garmin workout view ID "
+        "--raw' prints. --strength reads the short strength workout file of 'garmin "
+        "workout create --strength' instead. The workout keeps its ID and its "
+        "calendar entries.",
     )
     edit_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workouts'"
+        "id", type=workout_id, help="workout ID from 'garmin workout list'"
     )
     edit_parser.add_argument(
         "--file",
@@ -56,7 +57,7 @@ def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") 
     edit_parser.add_argument(
         "--strength",
         action="store_true",
-        help="read --file as a strength workout in the 'garmin workout add "
+        help="read --file as a strength workout in the 'garmin workout create "
         "--strength' format",
     )
     edit_parser.set_defaults(run=edit_workout, parser=edit_parser)

@@ -19,7 +19,7 @@ from garminconnect import (
 
 from garmin_cli import (
     activities,
-    activity_add,
+    activity_create,
     activity_delete,
     auth,
     bp_create,
@@ -27,7 +27,7 @@ from garmin_cli import (
     course_create,
     course_delete,
     course_edit,
-    course_send,
+    course_push,
     courses,
     devices,
     exercises,
@@ -36,14 +36,14 @@ from garmin_cli import (
     pacepro_create,
     pacepro_delete,
     pacepro_edit,
-    pacepro_send,
+    pacepro_push,
     recovery,
     sleep,
     sleep_set,
     stats,
-    weight_add,
+    weight_create,
     weight_delete,
-    workout_add,
+    workout_create,
     workout_delete,
     workout_edit,
     workout_schedule,
@@ -116,25 +116,17 @@ class CliParser(argparse.ArgumentParser):
             if self.subparsers and name == self.subparsers.metavar:
                 return f"No command given. {self.run_command()}"
             if name == "id":
-                # `garmin activity …`, `garmin workout …`, `garmin course view`,
-                # `garmin pacepro view|edit|delete|send`, `garmin weight delete` or
-                # `garmin bp delete`
                 noun = self.prog.split()[1]
-                listing = {
-                    "activity": "activities",
-                    "bp": "bp --from DATE --to DATE",
-                    "course": "course list",
-                    "pacepro": "pacepro list",
-                    "weight": "weight --from DATE --to DATE",
-                }.get(noun, f"{noun}s")
+                # Weigh-ins and readings are listed by date.
+                dates = " --from DATE --to DATE" if noun in ("weight", "bp") else ""
                 return (
-                    f"Missing {noun} ID. Run 'garmin {listing}' to list IDs, "
+                    f"Missing {noun} ID. Run 'garmin {noun} list{dates}' to list IDs, "
                     f"then '{self.prog} <id>'."
                 )
             return f"Missing {name} for '{self.prog}'. Run '{self.prog} --help'."
         if detail.startswith(CONFLICT):
             other = detail.removeprefix(CONFLICT)
-            # `garmin sleep` and `garmin sleep set` explain their pair.
+            # `garmin sleep view` and `garmin sleep set` explain their pair.
             if "--night-of" not in (option, other):
                 return (
                     f"Give either {other} or {option}, not both. "
@@ -150,27 +142,49 @@ class CliParser(argparse.ArgumentParser):
     def run_command(self) -> str:
         return f"Run '{self.prog} <command>', one of: {', '.join(self.listed)}."
 
+    def reject_early_option(self, argv: list[str]) -> None:
+        """Reports an option given before the verb that owns it, as in `garmin
+        weight --from DATE create 82.4`, which argparse would read as the verb
+        `DATE` or leave over."""
+        parser = self
+        for arg in argv:
+            if not arg.startswith("-"):
+                if arg not in parser.commands:
+                    return
+                parser = cast(CliParser, parser.commands[arg])
+                if not parser.commands:
+                    return
+                continue
+            option = arg.partition("=")[0]
+            if option in parser.option_strings:
+                continue
+            for verb, command in parser.commands.items():
+                if option in cast(CliParser, command).option_strings:
+                    self.fail(
+                        f"Option '{arg}' belongs to '{command.prog}'. "
+                        f"Move it after '{verb}'."
+                    )
+            return
+
+    @property
+    def option_strings(self) -> list[str]:
+        return [option for action in self._actions for option in action.option_strings]
+
     def reject(self, argv: list[str], args: argparse.Namespace, arg: str) -> NoReturn:
         """Reports an argument the parser of the parsed command did not consume."""
-        command = args.command
-        subparser = self.commands[command]
-        # `garmin weight add` and `garmin recovery view` are nested commands.
-        if getattr(args, "subcommand", None):
-            command = args.subcommand
-            subparser = cast(CliParser, subparser).commands[command]
+        group = cast(CliParser, self.commands[args.command])
+        subparser = cast(CliParser, group.commands[args.verb])
         prog = subparser.prog
         help = f"Run '{prog} --help' for all options."
         if not arg.startswith("-"):
             self.fail(f"Unexpected argument '{arg}' for '{prog}'. {help}")
-        options = [
-            option for action in subparser._actions for option in action.option_strings
-        ]
+        options = subparser.option_strings
         # The command's parser consumes its own options, so one left over came
         # before the command.
         if arg.partition("=")[0] in options:
             rest = list(argv)
             rest.remove(arg)
-            rest.insert(rest.index(command) + 1, arg)
+            rest.insert(rest.index(args.verb, rest.index(args.command)) + 1, arg)
             self.fail(
                 f"Option '{arg}' goes after the command. Run 'garmin {' '.join(rest)}'."
             )
@@ -212,43 +226,75 @@ def build_parser() -> CliParser:
     )
     # Subparsers are CliParsers too; the cast matches the invariant type the
     # `register` functions take.
-    subparsers = cast(
+    nouns = cast(
         "argparse._SubParsersAction[argparse.ArgumentParser]",
         parser.add_subparsers(dest="command", required=True),
     )
-    auth.register(subparsers)
-    weight_commands, bp_commands = health.register(subparsers)
-    weight_add.register(weight_commands)
-    weight_delete.register(weight_commands)
-    bp_create.register(bp_commands)
-    bp_delete.register(bp_commands)
-    sleep.register(subparsers)
-    sleep_set.register(subparsers)
-    activities.register(subparsers)
-    activity_add.register(subparsers)
-    activity_delete.register(subparsers)
-    stats.register(subparsers)
-    recovery.register(subparsers)
-    workouts.register(subparsers)
-    workout_add.register(subparsers)
-    workout_edit.register(subparsers)
-    workout_delete.register(subparsers)
-    workout_schedule.register(subparsers)
-    workout_unschedule.register(subparsers)
-    exercises.register(subparsers)
-    course_commands = courses.register(subparsers)
-    course_create.register(course_commands)
-    course_send.register(course_commands)
-    course_delete.register(course_commands)
-    course_edit.register(course_commands)
-    pacepro_commands = pacepro.register(subparsers)
-    pacepro_create.register(pacepro_commands)
-    pacepro_edit.register(pacepro_commands)
-    pacepro_delete.register(pacepro_commands)
-    pacepro_send.register(pacepro_commands)
-    devices.register(subparsers)
-    # The default names every choice, the two-word commands like `sleep set` too.
-    subparsers.metavar = f"{{{','.join(parser.listed)}}}"
+
+    def group(
+        name: str, help: str
+    ) -> "argparse._SubParsersAction[argparse.ArgumentParser]":
+        return nouns.add_parser(name, help=help).add_subparsers(
+            dest="verb", required=True
+        )
+
+    auth.register(group("auth", "log in to Garmin Connect"))
+    weight = group("weight", "weigh-ins: list, log and delete")
+    bp = group("bp", "blood pressure readings: list, log and delete")
+    health.register(weight, bp)
+    weight_create.register(weight)
+    weight_delete.register(weight)
+    bp_create.register(bp)
+    bp_delete.register(bp)
+    night = group("sleep", "sleep window, sleep score and stages for one night")
+    sleep.register(night)
+    sleep_set.register(night)
+    activity = group("activity", "activities: laps, HR zones and recordings")
+    activities.register(activity)
+    activity_create.register(activity)
+    activity_delete.register(activity)
+    stats.register(
+        group("stats", "daily summary: calories, resting HR, body battery, stress")
+    )
+    recovery.register(
+        group(
+            "recovery",
+            "training readiness, training status, recovery time and HRV status",
+        )
+    )
+    workout = group("workout", "the workout library and the workout calendar")
+    workouts.register(workout)
+    workout_create.register(workout)
+    workout_edit.register(workout)
+    workout_delete.register(workout)
+    workout_schedule.register(workout)
+    workout_unschedule.register(workout)
+    exercises.register(
+        group(
+            "exercise", "strength exercise names for 'garmin workout create --strength'"
+        )
+    )
+    course = group("course", "courses: GPX routes the watch can follow")
+    courses.register(course)
+    course_create.register(course)
+    course_push.register(course)
+    course_delete.register(course)
+    course_edit.register(course)
+    plan = group(
+        "pacepro", "PacePro pacing plans: list, view, create, edit, delete and push"
+    )
+    pacepro.register(plan)
+    pacepro_create.register(plan)
+    pacepro_edit.register(plan)
+    pacepro_delete.register(plan)
+    pacepro_push.register(plan)
+    devices.register(group("device", "devices: the watches registered to the account"))
+    # `CliParser.explain` names a missing command by the metavar, which by
+    # default lists every choice.
+    for noun in (parser, *parser.commands.values()):
+        group_parser = cast(CliParser, noun)
+        choices = cast(argparse.Action, group_parser.subparsers)
+        choices.metavar = f"{{{','.join(group_parser.listed)}}}"
     return parser
 
 
@@ -256,14 +302,7 @@ def main(argv: list[str] | None = None, connect: Connect = auth.connect) -> int:
     parser = build_parser()
     if argv is None:
         argv = sys.argv[1:]
-    # Two-word commands like `garmin sleep set` are registered as one command
-    # named `sleep set`. Top-level options take no value, so the first other
-    # argument is the command.
-    for index, arg in enumerate(argv):
-        if not arg.startswith("-"):
-            if (command := " ".join(argv[index : index + 2])) in parser.commands:
-                argv = [*argv[:index], command, *argv[index + 2 :]]
-            break
+    parser.reject_early_option(argv)
     args, extras = parser.parse_known_args(argv)
     if extras:
         parser.reject(argv, args, extras[0])

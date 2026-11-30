@@ -74,7 +74,7 @@ def activity_id(value: str) -> str:
         number = 0
     if number < 1:
         raise argparse.ArgumentTypeError(
-            f"Invalid activity ID '{value}'. Run 'garmin activities' to list IDs."
+            f"Invalid activity ID '{value}'. Run 'garmin activity list' to list IDs."
         )
     return str(number)
 
@@ -141,7 +141,7 @@ def fetch_activity(client: GarminClient, activity_id: str) -> dict[str, Any]:
     except GarminConnectNotFoundError:
         raise GarminCliError(
             f"No activity with ID {activity_id}.",
-            "Run 'garmin activities' to list recent IDs.",
+            "Run 'garmin activity list' to list recent IDs.",
         ) from None
 
 
@@ -209,7 +209,7 @@ def activity_download(args: argparse.Namespace, connect: Connect) -> Any:
         raise GarminCliError(
             f"Activity {args.id} is a manual entry, so it has no recording to "
             "download.",
-            f"Run 'garmin activity {args.id}' to see it.",
+            f"Run 'garmin activity view {args.id}' to see it.",
         )
     try:
         data = client.download_activity(args.id, dl_fmt=DOWNLOAD_FORMATS[args.format])
@@ -246,46 +246,38 @@ def activity_download(args: argparse.Namespace, connect: Connect) -> Any:
     }
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    activities_parser = subparsers.add_parser(
-        "activities", help="recent activities, newest first"
-    )
-    add_range_arguments(activities_parser, None)
-    activities_parser.add_argument("--type", help="running, cycling, swimming, ...")
-    activities_parser.add_argument(
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    list_parser = commands.add_parser("list", help="recent activities, newest first")
+    add_range_arguments(list_parser, None)
+    list_parser.add_argument("--type", help="running, cycling, swimming, ...")
+    list_parser.add_argument(
         "--limit",
         type=positive_int,
         default=20,
         help="max activities to return (default: 20)",
     )
-    activities_parser.add_argument(
+    list_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    activities_parser.set_defaults(run=activities, parser=activities_parser)
-    activity_parser = subparsers.add_parser(
-        "activity",
-        help="one activity with laps and HR zones",
-        epilog="'garmin activity add' creates a manual activity on Garmin Connect, "
-        "'garmin activity delete' deletes one and 'garmin activity download' saves "
-        "its recording as a file. Run 'garmin activity add --help', 'garmin activity "
-        "delete --help' or 'garmin activity download --help' for their options.",
+    list_parser.set_defaults(run=activities, parser=list_parser)
+    view_parser = commands.add_parser(
+        "view", help="one activity with laps and HR zones"
     )
-    activity_parser.add_argument(
-        "id", type=activity_id, help="activity ID from 'garmin activities'"
+    view_parser.add_argument(
+        "id", type=activity_id, help="activity ID from 'garmin activity list'"
     )
-    activity_parser.add_argument(
+    view_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    activity_parser.set_defaults(run=activity)
-    # `main` joins `garmin activity download` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out; `garmin activity --help` names it.
-    download_parser = subparsers.add_parser(
-        "activity download",
+    view_parser.set_defaults(run=activity)
+    download_parser = commands.add_parser(
+        "download",
+        help="save an activity's recording as a file",
         description="Saves an activity's recording as a FIT, GPX, TCX, KML or CSV "
         "file. --output - writes it to stdout for a pipe.",
     )
     download_parser.add_argument(
-        "id", type=activity_id, help="activity ID from 'garmin activities'"
+        "id", type=activity_id, help="activity ID from 'garmin activity list'"
     )
     download_parser.add_argument(
         "--format",

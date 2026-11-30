@@ -6,54 +6,54 @@ description: Use when the user asks about their Garmin data — workouts (runs, 
 # garmin
 
 `garmin` reads the user's Garmin Connect data and prints JSON. Run it with Bash.
-Twenty commands change data: `garmin weight add`, `garmin weight delete`,
-`garmin bp create`, `garmin bp delete`, `garmin sleep set`, `garmin activity add`,
-`garmin activity delete`, `garmin workout add`, `garmin workout edit`,
+Twenty commands change data: `garmin weight create`, `garmin weight delete`,
+`garmin bp create`, `garmin bp delete`, `garmin sleep set`, `garmin activity create`,
+`garmin activity delete`, `garmin workout create`, `garmin workout edit`,
 `garmin workout delete`, `garmin workout schedule`, `garmin workout unschedule`,
-`garmin course create`, `garmin course send`, `garmin course edit`,
+`garmin course create`, `garmin course push`, `garmin course edit`,
 `garmin course delete`,
 `garmin pacepro create`, `garmin pacepro edit`, `garmin pacepro delete` and
-`garmin pacepro send`.
+`garmin pacepro push`.
 
 ## Login
 
 The user logs in, not you. A command that exits 1 with `Not logged in` means
-the saved login is missing or expired: ask the user to run `garmin login` in their
+the saved login is missing or expired: ask the user to run `garmin auth login` in their
 own terminal, because it reads their Keychain password and may ask for an MFA code.
 Leave the token folder (`~/.garminconnect` or `$GARMINTOKENS`) unread.
 
 ## Commands
 
 Every date takes `today`, `yesterday`, `tomorrow` or `YYYY-MM-DD`. A `--to` before
-`--from` exits 2; `weight` and `bp` default `--from` to today, so give `--from` with a
+`--from` exits 2; `weight list` and `bp list` default `--from` to today, so give `--from` with a
 past `--to`.
 
 ```sh
-garmin stats [DATE]                    # calories, resting HR, body battery, stress (default today)
+garmin stats view [DATE]               # calories, resting HR, body battery, stress (default today)
 garmin recovery view [DATE]            # training readiness, training status and load, recovery time, HRV status (default today)
-garmin sleep [DATE]                    # the night that ended on the morning of DATE (default today)
-garmin sleep --night-of DATE           # the night that started on the evening of DATE
+garmin sleep view [DATE]               # the night that ended on the morning of DATE (default today)
+garmin sleep view --night-of DATE      # the night that started on the evening of DATE
 garmin sleep set DATE --start HH:MM --end HH:MM  # move that night's sleep window (local times)
-garmin weight --from DATE --to DATE    # weigh-ins with their id and body composition (both default today)
-garmin weight add KG [--at "YYYY-MM-DD HH:MM"] [--unit lbs]  # log a weigh-in (default now, kg)
-garmin weight delete ID --date DATE [--dry-run]  # delete a weigh-in; id and date from `weight`
-garmin bp --from DATE --to DATE        # blood pressure readings with their id (both default today)
+garmin weight list --from DATE --to DATE  # weigh-ins with their id and body composition (both default today)
+garmin weight create KG [--at "YYYY-MM-DD HH:MM"] [--unit lbs]  # log a weigh-in (default now, kg)
+garmin weight delete ID --date DATE [--dry-run]  # delete a weigh-in; id and date from `weight list`
+garmin bp list --from DATE --to DATE   # blood pressure readings with their id (both default today)
 garmin bp create SYSTOLIC DIASTOLIC [--pulse BPM] [--at "YYYY-MM-DD HH:MM"] [--notes TEXT]  # log a reading (default now)
-garmin bp delete ID --date DATE [--dry-run]  # delete a reading; id and date from `bp`
-garmin activities --limit 5 --type running --from DATE --to DATE  # newest first, default limit 20
-garmin activity ID                     # one activity with laps and HR zones; ID from `activities`
-garmin activity add --type KEY --start "YYYY-MM-DD HH:MM" --duration MIN [--distance KM] [--calories KCAL] [--name NAME]  # private manual activity
-garmin activity add --file FILE        # upload a FIT, GPX or TCX file; `-` reads stdin; no other options
-garmin activity delete ID [--dry-run]  # delete an activity; ID from `activities`
+garmin bp delete ID --date DATE [--dry-run]  # delete a reading; id and date from `bp list`
+garmin activity list --limit 5 --type running --from DATE --to DATE  # newest first, default limit 20
+garmin activity view ID                # one activity with laps and HR zones; ID from `activity list`
+garmin activity create --type KEY --start "YYYY-MM-DD HH:MM" --duration MIN [--distance KM] [--calories KCAL] [--name NAME]  # private manual activity
+garmin activity create --file FILE     # upload a FIT, GPX or TCX file; `-` reads stdin; no other options
+garmin activity delete ID [--dry-run]  # delete an activity; ID from `activity list`
 garmin activity download ID [--format fit|gpx|tcx|kml|csv] --output FILE  # save the recording as a file (default fit); --output - writes it to stdout for a pipe
-garmin workouts --limit 50              # workout library, newest created first, default limit 20
-garmin workout ID                      # one workout with its steps; ID from `workouts`
-garmin workout add --file FILE [--schedule DATE]  # save a workout (Garmin JSON, - for stdin), optionally on the calendar
-garmin workout add --strength --file FILE [--schedule DATE]  # save a strength workout from the short format below
-garmin workout edit ID --file FILE      # replace a workout with changed `workout ID --raw` JSON; keeps ID and calendar
+garmin workout list --limit 50          # workout library, newest created first, default limit 20
+garmin workout view ID                 # one workout with its steps; ID from `workout list`
+garmin workout create --file FILE [--schedule DATE]  # save a workout (Garmin JSON, - for stdin), optionally on the calendar
+garmin workout create --strength --file FILE [--schedule DATE]  # save a strength workout from the short format below
+garmin workout edit ID --file FILE      # replace a workout with changed `workout view ID --raw` JSON; keeps ID and calendar
 garmin workout edit ID --strength --file FILE  # replace a strength workout with a file in the short format below; keeps ID and calendar
-garmin workout delete ID [--dry-run]   # delete a workout and its calendar entries; ID from `workouts`
-garmin workout schedule ID DATE         # put a library workout on the calendar; ID from `workouts`
+garmin workout delete ID [--dry-run]   # delete a workout and its calendar entries; ID from `workout list`
+garmin workout schedule ID DATE         # put a library workout on the calendar; ID from `workout list`
 garmin workout unschedule SCHEDULE_ID   # take one entry off the calendar; schedule_id from `workout calendar`
 garmin workout calendar --from DATE --to DATE  # scheduled workouts (default today to 4 weeks after --from)
 garmin exercise list --search TEXT [--category CATEGORY] [--limit N]  # strength exercise names for --strength files, no login
@@ -61,73 +61,73 @@ garmin course create --file GPX [--name NAME] [--type KEY] [--privacy private|pu
 garmin course list --limit 50           # saved courses, default limit 20
 garmin course view ID                   # one course: distance, elevation, type, privacy; ID from `course list`
 garmin course edit ID [--name NAME] [--privacy private|public]  # rename a course or change its privacy; only the options given change
-garmin course send ID --device DEVICE_ID  # queue a course for a watch; DEVICE_ID from `device list`
+garmin course push ID --device DEVICE_ID  # queue a course for a watch; DEVICE_ID from `device list`
 garmin course delete ID [--dry-run]     # delete a course and its PacePro plans; ID from `course list`
 garmin pacepro list --limit 50          # PacePro plans: course, split mode, goal time and pace; default limit 20
 garmin pacepro view ID                  # one PacePro plan with each split's target pace; ID from `pacepro list`
 garmin pacepro create --course ID (--goal-time H:MM:SS | --goal-pace M:SS) [--name NAME] [--dry-run]  # compute a plan with km splits and the website's default sliders from a course and save it
 garmin pacepro edit ID [--name NAME] [--goal-time H:MM:SS | --goal-pace M:SS]  # rename a plan or change its goal; a new goal recomputes km splits at the default sliders
 garmin pacepro delete ID [--dry-run]    # delete a PacePro plan; ID from `pacepro list`
-garmin pacepro send ID --device DEVICE_ID  # queue a PacePro plan for a watch; DEVICE_ID from `device list`
+garmin pacepro push ID --device DEVICE_ID  # queue a PacePro plan for a watch; DEVICE_ID from `device list`
 garmin device list                      # devices on the account: id, name, model
 ```
 
-`garmin <command> --help` lists every flag.
+`garmin <noun> <verb> --help` lists every flag.
 
 ## Rules
 
-- Sleep is filed under the wake-up date. "Last night" is `garmin sleep`. Asked after
-  midnight, before the user has gone to sleep, "last night" is `garmin sleep yesterday`.
-  "The night of the 4th" is `garmin sleep --night-of 2026-07-04`.
+- Sleep is filed under the wake-up date. "Last night" is `garmin sleep view`. Asked after
+  midnight, before the user has gone to sleep, "last night" is `garmin sleep view yesterday`.
+  "The night of the 4th" is `garmin sleep view --night-of 2026-07-04`.
 - `garmin sleep set` writes to the user's Garmin account. Run it only with the date
   and both times the user gave you. It takes the same DATE or `--night-of DATE` as
-  `garmin sleep`.
-- `garmin weight add` writes to the user's Garmin account. Run it only with a weight
-  the user gave you. After a failed run, check `garmin weight` before retrying, so the
+  `garmin sleep view`.
+- `garmin weight create` writes to the user's Garmin account. Run it only with a weight
+  the user gave you. After a failed run, check `garmin weight list` before retrying, so the
   weigh-in is not logged twice.
 - `garmin weight delete` deletes without asking and cannot be undone. Run it only
   for a weigh-in the user asked you to delete. Garmin cannot edit a weigh-in: to
   correct one, delete it and add it again. When the user names the weigh-in by date
-  or weight instead of ID, look up its `id` with `garmin weight`, run
+  or weight instead of ID, look up its `id` with `garmin weight list`, run
   `garmin weight delete ID --date DATE --dry-run`, and confirm the match with the
   user first.
 - `garmin bp create` writes to the user's Garmin account. Run it only with the values
-  the user gave you. After a failed run, check `garmin bp` before retrying, so the
+  the user gave you. After a failed run, check `garmin bp list` before retrying, so the
   reading is not logged twice.
 - `garmin bp delete` deletes without asking and cannot be undone. Run it only for a
   reading the user asked you to delete. Garmin cannot change a reading's values: to
   correct one, delete it and add it again. When the user names the reading by date
-  or values instead of ID, look up its `id` with `garmin bp`, run
+  or values instead of ID, look up its `id` with `garmin bp list`, run
   `garmin bp delete ID --date DATE --dry-run`, and confirm the match with the user
   first.
-- `garmin activity add` writes to the user's Garmin account. Run it only with the
+- `garmin activity create` writes to the user's Garmin account. Run it only with the
   type, start and duration the user gave you, or with `--file` for a file the user
-  asked you to upload. After a failed run, check `garmin activities` before
+  asked you to upload. After a failed run, check `garmin activity list` before
   retrying, so the activity is not created twice. A file Garmin already has exits 1
   and names the existing activity's ID.
 - `garmin activity delete` deletes without asking and cannot be undone. Run it only
   for an activity the user asked you to delete. When the user names the activity by
-  date or name instead of ID, look up its ID with `garmin activities`, run
+  date or name instead of ID, look up its ID with `garmin activity list`, run
   `garmin activity delete ID --dry-run`, and confirm the match with the user first.
-- `garmin workout add` writes to the user's Garmin account. Build the workout the
+- `garmin workout create` writes to the user's Garmin account. Build the workout the
   user described from the example in "Workout JSON" below, or for a strength workout
   from "Strength workout" below with `--strength`, and add `--schedule` only
   for a date the user gave. When it exits 1 after `Created workout`, the workout
   exists but is not on the calendar: tell the user, and do not run it again.
 - `garmin workout edit` replaces the whole workout in the user's Garmin account.
   Run it only for a workout the user asked you to change. Round-trip it: save
-  `garmin workout ID --raw` to a file, change only what the user asked, then run
+  `garmin workout view ID --raw` to a file, change only what the user asked, then run
   `garmin workout edit ID --file FILE` with the same ID. For a strength workout,
   write the whole workout in the "Strength workout" format instead and run
   `garmin workout edit ID --strength --file FILE`. The file replaces every step and
-  the workout note, so rebuild it from `garmin workout ID`: carry over the note and
-  the exercises the user did not ask to change. When `garmin workout ID` shows a
+  the workout note, so rebuild it from `garmin workout view ID`: carry over the note and
+  the exercises the user did not ask to change. When `garmin workout view ID` shows a
   weight in pounds, a heart-rate or calorie end, a step target or a benchmark
   weight, the short format cannot hold it: use the `--raw` round trip instead.
 - `garmin workout delete` deletes without asking and cannot be undone; Garmin also
   removes the workout's calendar entries. Run it only for a workout the user asked
   you to delete. When the user names the workout instead of giving its ID, look up
-  the ID with `garmin workouts`, run `garmin workout delete ID --dry-run`, and
+  the ID with `garmin workout list`, run `garmin workout delete ID --dry-run`, and
   confirm the match with the user first.
 - `garmin workout schedule` and `garmin workout unschedule` write to the user's
   Garmin calendar. Run them only for a workout and date the user named. Before
@@ -141,7 +141,7 @@ garmin device list                      # devices on the account: id, name, mode
   for a course the user named, with the name or privacy they gave. When Garmin is
   still processing the course after a change, nothing was changed: wait a few
   minutes and retry.
-- `garmin course send` queues a course for a watch in the user's Garmin account.
+- `garmin course push` queues a course for a watch in the user's Garmin account.
   Run it only for a course and device the user named. Pick the device from
   `garmin device list` by the name or model the user gave; when more than one
   matches, or the user named none, ask. Success means Garmin queued the course,
@@ -174,11 +174,11 @@ garmin device list                      # devices on the account: id, name, mode
   for a plan the user asked you to delete. When the user names the plan instead of
   giving its ID, look up the ID with `garmin pacepro list`, run
   `garmin pacepro delete ID --dry-run`, and confirm the match with the user first.
-- `garmin pacepro send` queues a PacePro plan for a watch, with the same rules as
-  `garmin course send`: only a plan and device the user named, ask when the device
+- `garmin pacepro push` queues a PacePro plan for a watch, with the same rules as
+  `garmin course push`: only a plan and device the user named, ask when the device
   is unclear, and do not retry after success. It sends only the plan: tell the user
   it arrives on the next sync, and that the plan's course has to be on the watch
-  too. If the course does not arrive, offer `garmin course send` with the plan's
+  too. If the course does not arrive, offer `garmin course push` with the plan's
   `course_id` from `garmin pacepro view`.
 - The CLI cannot change a PacePro plan's split type or sliders, or edit single
   paces. When the user asks for that, point them to Garmin Connect: Training &
@@ -192,7 +192,7 @@ garmin device list                      # devices on the account: id, name, mode
 
 ## Workout JSON
 
-`garmin workout add` takes a workout in Garmin's own format. Copy this shape and
+`garmin workout create` takes a workout in Garmin's own format. Copy this shape and
 change the names, counts and values. It has a 10-minute warm-up, 5 × (1 km at
 5:10–4:50 min/km, 2 minutes recovery) and a 10-minute cool-down.
 
@@ -254,7 +254,7 @@ and the stderr line `garmin: Created workout "5 x 1 km" (ID …).`
 
 ## Strength workout
 
-`garmin workout add --strength --file FILE` and
+`garmin workout create --strength --file FILE` and
 `garmin workout edit ID --strength --file FILE` take this shorter format. Look up each
 exercise with `garmin exercise list --search WORDS` and use a `name` it prints. The
 search keeps names that contain every word, in any order, ignoring case,
@@ -312,8 +312,8 @@ Results are JSON on stdout. An error is one stderr line,
 Match the message first, then the exit code:
 
 - `Unexpected error` (exit 1): a bug in garmin-cli. Show the full line to the user and stop.
-- Exit 1, the second sentence names a `garmin` command other than `garmin login`
-  (`Run 'garmin activities' to list recent IDs.`): run it yourself once.
+- Exit 1, the second sentence names a `garmin` command other than `garmin auth login`
+  (`Run 'garmin activity list' to list recent IDs.`): run it yourself once.
 - Exit 1, `or use --night-of if <date> is the night you went to bed`: run `--night-of`
   only when the user named that date as their bedtime; otherwise tell the user to sync.
 - Any other exit 1 (not logged in, not synced, rate limit, no connection, unreadable

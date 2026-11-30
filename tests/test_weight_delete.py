@@ -108,7 +108,7 @@ def test_weight_delete_unknown_id_exits_1(
     assert result == (
         1,
         "",
-        "garmin: No weigh-in with ID 999 on 2026-07-05. Run 'garmin weight --from "
+        "garmin: No weigh-in with ID 999 on 2026-07-05. Run 'garmin weight list --from "
         "2026-07-05 --to 2026-07-05' to list its IDs.\n",
     )
     assert client.calls == [("get_weigh_ins", ("2026-07-05", "2026-07-05"), {})]
@@ -125,7 +125,7 @@ def test_weight_delete_invalid_id_exits_2(
     assert result == (
         2,
         "",
-        f"garmin: Invalid weigh-in ID '{value}'. Run 'garmin weight --from DATE "
+        f"garmin: Invalid weigh-in ID '{value}'. Run 'garmin weight list --from DATE "
         "--to DATE' to list IDs.\n",
     )
     assert client.calls == []
@@ -186,7 +186,7 @@ def test_weight_delete_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) ->
     assert result == (
         2,
         "",
-        "garmin: Missing weight ID. Run 'garmin weight --from DATE --to DATE' to "
+        "garmin: Missing weight ID. Run 'garmin weight list --from DATE --to DATE' to "
         "list IDs, then 'garmin weight delete <id>'.\n",
     )
     assert client.calls == []

@@ -61,7 +61,7 @@ def read_strength(args: argparse.Namespace) -> dict[str, Any]:
         fail(f"{error.where} in {source_of(args)} {error.problem}")
 
 
-def add_workout(args: argparse.Namespace, connect: Connect) -> Any:
+def create_workout(args: argparse.Namespace, connect: Connect) -> Any:
     workout = read_strength(args) if args.strength else read_workout(args)
     client = connect()
     created = client.upload_workout(workout)
@@ -95,32 +95,31 @@ def add_workout(args: argparse.Namespace, connect: Connect) -> Any:
     }
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin workout add` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out.
-    add_parser = subparsers.add_parser(
-        "workout add",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    create_parser = commands.add_parser(
+        "create",
+        help="save a workout to the workout library",
         description="Saves a workout in Garmin's own JSON format to the Garmin "
         "Connect workout library and prints its ID. --strength reads a short strength "
         "workout file instead. --schedule also puts the workout on the calendar, and "
         "the watch gets it on its next sync.",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--file",
         required=True,
         help="workout JSON file, or - to read stdin",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--strength",
         action="store_true",
         help="read --file as a strength workout: name, note, warmup, blocks of "
         "exercise and rest steps, cooldown",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--schedule",
         type=parse_date,
         metavar="DATE",
         help="today | yesterday | tomorrow | YYYY-MM-DD: put the workout on the "
         "calendar",
     )
-    add_parser.set_defaults(run=add_workout, parser=add_parser)
+    create_parser.set_defaults(run=create_workout, parser=create_parser)

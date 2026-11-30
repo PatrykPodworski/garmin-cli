@@ -15,7 +15,14 @@ TYPES = [
     {"typeId": 1, "typeKey": "running"},
     {"typeId": 13, "typeKey": "strength_training"},
 ]
-ARGS = ["activity", "add", "--type", "strength_training", "--start", "2026-07-05 18:30"]
+ARGS = [
+    "activity",
+    "create",
+    "--type",
+    "strength_training",
+    "--start",
+    "2026-07-05 18:30",
+]
 
 
 @pytest.fixture(autouse=True)
@@ -56,7 +63,7 @@ def run_error(
     return code, out.err
 
 
-def test_activity_add_creates_and_prints_the_activity(
+def test_activity_create_creates_and_prints_the_activity(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client()
@@ -97,7 +104,7 @@ def test_activity_add_creates_and_prints_the_activity(
     assert result["laps"][0]["distance_m"] == 1000.0
 
 
-def test_activity_add_takes_name_zero_distance_and_one_minute(
+def test_activity_create_takes_name_zero_distance_and_one_minute(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client()
@@ -111,7 +118,7 @@ def test_activity_add_takes_name_zero_distance_and_one_minute(
     assert payload["activityName"] == "Gym"
 
 
-def test_activity_add_distance_defaults_to_zero(
+def test_activity_create_distance_defaults_to_zero(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client()
@@ -122,7 +129,7 @@ def test_activity_add_distance_defaults_to_zero(
 
 
 @pytest.mark.parametrize(("value", "calories"), [("266.7", 266.7), ("0.5", 0.5)])
-def test_activity_add_sends_calories(
+def test_activity_create_sends_calories(
     capsys: pytest.CaptureFixture[str], value: str, calories: float
 ) -> None:
     client = add_client()
@@ -139,7 +146,7 @@ def test_activity_add_sends_calories(
     }
 
 
-def test_activity_add_time_zone_from_tz_option(
+def test_activity_create_time_zone_from_tz_option(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client()
@@ -149,7 +156,7 @@ def test_activity_add_time_zone_from_tz_option(
     assert create_call(client)["timeZoneUnitDTO"]["unitKey"] == "America/New_York"
 
 
-def test_activity_add_time_zone_from_localtime_symlink(
+def test_activity_create_time_zone_from_localtime_symlink(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("TZ")
@@ -161,7 +168,7 @@ def test_activity_add_time_zone_from_localtime_symlink(
     assert create_call(client)["timeZoneUnitDTO"]["unitKey"] == "Asia/Tokyo"
 
 
-def test_activity_add_empty_tz_falls_back_to_symlink(
+def test_activity_create_empty_tz_falls_back_to_symlink(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("TZ", "")
@@ -180,7 +187,7 @@ NO_TIME_ZONE = (
 
 
 @pytest.mark.parametrize("target", [None, "/etc/zones/CET"])
-def test_activity_add_without_time_zone_exits_2(
+def test_activity_create_without_time_zone_exits_2(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -196,7 +203,7 @@ def test_activity_add_without_time_zone_exits_2(
 
 
 @pytest.mark.parametrize("option", [["--tz", "Mars/Olympus"], ["--tz", "../etc"]])
-def test_activity_add_invalid_tz_option_exits_2(
+def test_activity_create_invalid_tz_option_exits_2(
     capsys: pytest.CaptureFixture[str], option: list[str]
 ) -> None:
     client = add_client()
@@ -211,7 +218,7 @@ def test_activity_add_invalid_tz_option_exits_2(
     assert client.calls == []
 
 
-def test_activity_add_invalid_tz_variable_exits_2(
+def test_activity_create_invalid_tz_variable_exits_2(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("TZ", "CET-1CEST")
@@ -230,11 +237,11 @@ def test_activity_add_invalid_tz_variable_exits_2(
         ("yoga", "Use a Garmin type key, like running, cycling or strength_training."),
     ],
 )
-def test_activity_add_unknown_type_exits_2(
+def test_activity_create_unknown_type_exits_2(
     capsys: pytest.CaptureFixture[str], type_key: str, message: str
 ) -> None:
     client = add_client()
-    argv = ["activity", "add", "--type", type_key, "--start", "2026-07-05 18:30"]
+    argv = ["activity", "create", "--type", type_key, "--start", "2026-07-05 18:30"]
 
     code, err = run_error([*argv, "--duration", "45"], client, capsys)
 
@@ -285,7 +292,7 @@ def test_activity_add_unknown_type_exits_2(
         ),
     ],
 )
-def test_activity_add_invalid_argument_exits_2(
+def test_activity_create_invalid_argument_exits_2(
     capsys: pytest.CaptureFixture[str], option: list[str], message: str
 ) -> None:
     client = add_client()
@@ -296,36 +303,36 @@ def test_activity_add_invalid_argument_exits_2(
     assert client.calls == []
 
 
-def test_activity_add_missing_options_exits_2(
+def test_activity_create_missing_options_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    code, err = run_error(["activity", "add"], add_client(), capsys)
+    code, err = run_error(["activity", "create"], add_client(), capsys)
 
     assert (code, err) == (
         2,
-        "garmin: Missing --type, --start, --duration for 'garmin activity add'. "
-        "Run 'garmin activity add --help'.\n",
+        "garmin: Missing --type, --start, --duration for 'garmin activity create'. "
+        "Run 'garmin activity create --help'.\n",
     )
 
 
-def test_activity_add_names_only_the_missing_options(
+def test_activity_create_names_only_the_missing_options(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client()
 
     code, err = run_error(
-        ["activity", "add", "--start", "2026-07-05 18:30"], client, capsys
+        ["activity", "create", "--start", "2026-07-05 18:30"], client, capsys
     )
 
     assert (code, err) == (
         2,
-        "garmin: Missing --type, --duration for 'garmin activity add'. "
-        "Run 'garmin activity add --help'.\n",
+        "garmin: Missing --type, --duration for 'garmin activity create'. "
+        "Run 'garmin activity create --help'.\n",
     )
     assert client.calls == []
 
 
-def test_activity_add_garmin_error_exits_1(
+def test_activity_create_garmin_error_exits_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client(GarminConnectConnectionError("API Error 400 - Bad request"))
@@ -343,7 +350,7 @@ def test_activity_add_garmin_error_exits_1(
     ("option", "name"),
     [([], "Strength Training"), (["--name", "Park run"], "Park run")],
 )
-def test_activity_add_confirms_on_stderr(
+def test_activity_create_confirms_on_stderr(
     capsys: pytest.CaptureFixture[str], option: list[str], name: str
 ) -> None:
     client = add_client()
@@ -354,7 +361,7 @@ def test_activity_add_confirms_on_stderr(
     assert out.err == f'garmin: Created activity "{name}" (ID 101).\n'
 
 
-def test_activity_add_read_back_error_still_confirms(
+def test_activity_create_read_back_error_still_confirms(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = add_client()
@@ -370,7 +377,7 @@ def test_activity_add_read_back_error_still_confirms(
     )
 
 
-def test_activity_add_after_debug_flag(capsys: pytest.CaptureFixture[str]) -> None:
+def test_activity_create_after_debug_flag(capsys: pytest.CaptureFixture[str]) -> None:
     client = add_client()
 
     run_json(["--debug", *ARGS, "--duration", "45"], client, capsys)
@@ -383,11 +390,4 @@ def test_activity_id_still_shows_one_activity(
 ) -> None:
     client = activity_client()
 
-    assert run_json(["activity", "101"], client, capsys)["id"] == 101
-
-
-def test_activity_help_names_activity_add(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["activity", "--help"])
-
-    assert "'garmin activity add' creates" in " ".join(capsys.readouterr().out.split())
+    assert run_json(["activity", "view", "101"], client, capsys)["id"] == 101

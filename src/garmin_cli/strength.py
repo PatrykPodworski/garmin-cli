@@ -1,4 +1,4 @@
-"""The strength workout file that `garmin workout add --strength` reads, turned into
+"""The strength workout file that `garmin workout create --strength` reads, turned into
 Garmin's workout JSON with the fields the Garmin Connect strength editor sends."""
 
 import difflib

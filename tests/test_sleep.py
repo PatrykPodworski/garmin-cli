@@ -36,7 +36,7 @@ def run_sleep(client: FakeClient, *argv: str) -> int:
 def test_sleep_summarizes_the_night(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_sleep_data=NIGHT)
 
-    assert run_sleep(client, "2026-07-05") == 0
+    assert run_sleep(client, "view", "2026-07-05") == 0
     assert client.calls == [("get_sleep_data", ("2026-07-05",), {})]
     assert json.loads(capsys.readouterr().out) == {
         "date": "2026-07-05",
@@ -70,7 +70,7 @@ def test_sleep_missing_stage_is_null(
     night = {k: v for k, v in NIGHT["dailySleepDTO"].items() if k != garmin_key}
     client = FakeClient(get_sleep_data={"dailySleepDTO": night})
 
-    assert run_sleep(client, "2026-07-05") == 0
+    assert run_sleep(client, "view", "2026-07-05") == 0
     assert json.loads(capsys.readouterr().out)[output_key] is None
 
 
@@ -80,7 +80,7 @@ def test_sleep_without_overall_score_is_null(
     night = {**NIGHT["dailySleepDTO"], "sleepScores": {}}
     client = FakeClient(get_sleep_data={"dailySleepDTO": night})
 
-    assert run_sleep(client, "2026-07-05") == 0
+    assert run_sleep(client, "view", "2026-07-05") == 0
     result = json.loads(capsys.readouterr().out)
     assert (result["score"], result["scores"]) == (None, {})
 
@@ -90,7 +90,7 @@ def test_sleep_night_of_queries_the_wake_up_date(
 ) -> None:
     client = FakeClient(get_sleep_data=NIGHT)
 
-    assert run_sleep(client, "--night-of", "2026-07-04") == 0
+    assert run_sleep(client, "view", "--night-of", "2026-07-04") == 0
     assert client.calls == [("get_sleep_data", ("2026-07-05",), {})]
     assert json.loads(capsys.readouterr().out)["start"] == "23:10"
 
@@ -98,7 +98,11 @@ def test_sleep_night_of_queries_the_wake_up_date(
 def test_sleep_rejects_date_with_night_of(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit:
         run_sleep(
-            FakeClient(get_sleep_data=NIGHT), "2026-07-05", "--night-of", "2026-07-04"
+            FakeClient(get_sleep_data=NIGHT),
+            "view",
+            "2026-07-05",
+            "--night-of",
+            "2026-07-04",
         )
 
     assert exit.value.code == 2
@@ -109,7 +113,7 @@ def test_sleep_not_synced_exits_nonzero(capsys: pytest.CaptureFixture[str]) -> N
         get_sleep_data={"dailySleepDTO": {"calendarDate": "2026-07-05"}}
     )
 
-    assert run_sleep(client, "2026-07-05") == 1
+    assert run_sleep(client, "view", "2026-07-05") == 1
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err == (
@@ -124,7 +128,7 @@ def test_sleep_night_of_not_synced_drops_the_hint(
 ) -> None:
     client = FakeClient(get_sleep_data={"dailySleepDTO": {}})
 
-    assert run_sleep(client, "--night-of", "2026-07-04") == 1
+    assert run_sleep(client, "view", "--night-of", "2026-07-04") == 1
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err == (
@@ -136,15 +140,16 @@ def test_sleep_night_of_not_synced_drops_the_hint(
 def test_sleep_raw_prints_the_full_response(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert run_sleep(FakeClient(get_sleep_data=NIGHT), "2026-07-05", "--raw") == 0
+    assert (
+        run_sleep(FakeClient(get_sleep_data=NIGHT), "view", "2026-07-05", "--raw") == 0
+    )
     assert json.loads(capsys.readouterr().out) == NIGHT
 
 
 def test_sleep_help_documents_both_dates(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
-        main(["sleep", "--help"])
+        main(["sleep", "view", "--help"])
 
     help = capsys.readouterr().out
     assert "wake-up" in help
     assert "--night-of" in help
-    assert "'garmin sleep set' moves" in " ".join(help.split())

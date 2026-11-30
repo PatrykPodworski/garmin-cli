@@ -38,16 +38,15 @@ This repository is public. Never commit real Garmin data.
   parsing stops at login (#57, #60).
 - A change to a command updates `README.md` and `skills/garmin/SKILL.md` in the same PR
   (#60, #75).
-- Consumers in the `ai` repo (`calories`, skills) are edited by Patryk or a session he
-  allows, never by this repo's agents (#98).
 - Add a runtime dependency only when the issue asks for one; issues have chosen the
   standard library or the existing client each time (#71, #75, #91).
 
 ## Commands
 
 - Names follow gh: `<noun> <verb>`, verbs `list view create edit delete set login
-  schedule unschedule calendar`, plus verbs added on purpose. New commands use it now;
-  #98 renames the old ones and drops the old names without aliases.
+  schedule unschedule calendar download push`, plus verbs added on purpose (#98).
+- `tests/test_cli.py` enforces it: every command is a noun with verbs from that list,
+  and every `'garmin …'` in a message names an existing command.
 - Every date argument takes `today | yesterday | tomorrow | YYYY-MM-DD` (#92). A
   timestamp is local `YYYY-MM-DD HH:MM`; a bare date is rejected (#62).
 - Sleep is filed under the wake-up date; `--night-of DATE` takes the lights-out date (#4).

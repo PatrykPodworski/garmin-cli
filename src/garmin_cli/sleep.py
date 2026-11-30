@@ -72,19 +72,16 @@ def add_night_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    sleep_parser = subparsers.add_parser(
-        "sleep",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    view_parser = commands.add_parser(
+        "view",
         help="sleep window, sleep score and stages for one night",
         description="Garmin files a night under its wake-up date: `date` is the "
         "morning you woke up. --night-of DATE takes the lights-out date instead "
         "and shows the night that started on DATE.",
-        # `date` takes any first argument, so `set` cannot be a subparser.
-        epilog="'garmin sleep set' moves one night's sleep start and end on Garmin "
-        "Connect. Run 'garmin sleep set --help' for its options.",
     )
-    add_night_arguments(sleep_parser)
-    sleep_parser.add_argument(
+    add_night_arguments(view_parser)
+    view_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    sleep_parser.set_defaults(run=sleep)
+    view_parser.set_defaults(run=sleep)

@@ -21,7 +21,7 @@ def workout_id(value: str) -> int:
         number = 0
     if number < 1:
         raise argparse.ArgumentTypeError(
-            f"Invalid workout ID '{value}'. Run 'garmin workouts' to list IDs."
+            f"Invalid workout ID '{value}'. Run 'garmin workout list' to list IDs."
         )
     return number
 
@@ -77,7 +77,8 @@ def fetch_workout(client: GarminClient, workout_id: int) -> dict[str, Any]:
         return client.get_workout_by_id(workout_id)
     except GarminConnectNotFoundError:
         raise GarminCliError(
-            f"No workout with ID {workout_id}.", "Run 'garmin workouts' to list IDs."
+            f"No workout with ID {workout_id}.",
+            "Run 'garmin workout list' to list IDs.",
         ) from None
 
 
@@ -127,39 +128,31 @@ def calendar(args: argparse.Namespace, connect: Connect) -> Any:
     ]
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    workouts_parser = subparsers.add_parser(
-        "workouts", help="workouts in the workout library, newest first"
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    list_parser = commands.add_parser(
+        "list", help="workouts in the workout library, newest first"
     )
-    workouts_parser.add_argument(
+    list_parser.add_argument(
         "--limit",
         type=positive_int,
         default=20,
         help="max workouts to return (default: 20)",
     )
-    workouts_parser.add_argument(
+    list_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    workouts_parser.set_defaults(run=workouts)
-    workout_parser = subparsers.add_parser(
-        "workout",
-        help="one workout with its steps",
-        epilog="'garmin workout add', 'garmin workout edit', 'garmin workout "
-        "delete', 'garmin workout schedule', 'garmin workout unschedule' and "
-        "'garmin workout calendar' manage the workout library and calendar. Run "
-        "'garmin workout <command> --help' for their options.",
+    list_parser.set_defaults(run=workouts)
+    view_parser = commands.add_parser("view", help="one workout with its steps")
+    view_parser.add_argument(
+        "id", type=workout_id, help="workout ID from 'garmin workout list'"
     )
-    workout_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workouts'"
-    )
-    workout_parser.add_argument(
+    view_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    workout_parser.set_defaults(run=workout)
-    # `main` joins `garmin workout calendar` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out.
-    calendar_parser = subparsers.add_parser(
-        "workout calendar",
+    view_parser.set_defaults(run=workout)
+    calendar_parser = commands.add_parser(
+        "calendar",
+        help="workouts on the calendar, by date",
         description="Workouts on the Garmin Connect calendar, by date. Each entry "
         "has the schedule_id that 'garmin workout unschedule' takes.",
     )

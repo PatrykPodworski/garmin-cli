@@ -7,7 +7,7 @@ from conftest import FakeClient
 from garminconnect import GarminConnectConnectionError
 from test_health import run_health
 
-from garmin_cli import weight_add
+from garmin_cli import weight_create
 from garmin_cli.cli import main
 
 # Made-up shape; garmin-cli prints whatever Garmin returns.
@@ -29,16 +29,16 @@ class FrozenDatetime(datetime):
         (["0.5"], (0.5, "kg", "2026-07-05T07:30:00")),
     ],
 )
-def test_weight_add_logs_weigh_in(
+def test_weight_create_logs_weigh_in(
     argv: list[str],
     call: tuple[Any, ...],
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(weight_add, "datetime", FrozenDatetime)
+    monkeypatch.setattr(weight_create, "datetime", FrozenDatetime)
     client = FakeClient(add_weigh_in=CREATED)
 
-    assert run_health(client, capsys, "weight", "add", *argv) == CREATED
+    assert run_health(client, capsys, "weight", "create", *argv) == CREATED
     assert client.calls == [("add_weigh_in", call, {})]
 
 
@@ -55,16 +55,16 @@ def test_weight_add_logs_weigh_in(
         ),
     ],
 )
-def test_weight_add_no_body_prints_logged_values(
+def test_weight_create_no_body_prints_logged_values(
     argv: list[str],
     logged: dict[str, Any],
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(weight_add, "datetime", FrozenDatetime)
+    monkeypatch.setattr(weight_create, "datetime", FrozenDatetime)
     client = FakeClient(add_weigh_in=None)
 
-    assert run_health(client, capsys, "weight", "add", *argv) == logged
+    assert run_health(client, capsys, "weight", "create", *argv) == logged
 
 
 @pytest.mark.parametrize(
@@ -78,24 +78,24 @@ def test_weight_add_no_body_prints_logged_values(
         ),
     ],
 )
-def test_weight_add_confirms_on_stderr(
+def test_weight_create_confirms_on_stderr(
     argv: list[str],
     line: str,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(weight_add, "datetime", FrozenDatetime)
+    monkeypatch.setattr(weight_create, "datetime", FrozenDatetime)
     client = FakeClient(add_weigh_in=CREATED)
 
-    assert main(["weight", "add", *argv], connect=lambda: client) == 0
+    assert main(["weight", "create", *argv], connect=lambda: client) == 0
     out = capsys.readouterr()
     assert (json.loads(out.out), out.err) == (CREATED, line)
 
 
-def test_weight_add_garmin_error(capsys: pytest.CaptureFixture[str]) -> None:
+def test_weight_create_garmin_error(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(add_weigh_in=GarminConnectConnectionError("Server error"))
 
-    assert main(["weight", "add", "82.4"], connect=lambda: client) == 1
+    assert main(["weight", "create", "82.4"], connect=lambda: client) == 1
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err == (

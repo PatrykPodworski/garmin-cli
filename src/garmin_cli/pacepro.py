@@ -11,7 +11,7 @@ LIST_IDS = "Run 'garmin pacepro list' to list IDs."
 # The `splitType` values seen on a real account. Any other value passes through.
 SPLITS: dict[Any, str] = {"DISTANCE_KILOMETER": "km", "ELEVATION": "elevation"}
 # garminconnect has a list call only: no create, edit, delete, get or send.
-# `fetch_plan` and the create, edit, delete and send commands call the website's
+# `fetch_plan` and the create, edit, delete and push commands call the website's
 # endpoints themselves.
 UI_ONLY = (
     "Change a plan's split type, sliders or single paces in Garmin Connect "
@@ -100,20 +100,7 @@ def pacepro_view(args: argparse.Namespace, connect: Connect) -> Any:
     return plan if args.raw else show(plan)
 
 
-def register(
-    subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]",
-) -> "argparse._SubParsersAction[argparse.ArgumentParser]":
-    """Returns the `pacepro` commands, for the write modules to add theirs."""
-    pacepro_parser = subparsers.add_parser(
-        "pacepro",
-        help="PacePro pacing plans: list, view, create, edit, delete and send",
-    )
-    # `CliParser.explain` names a missing command by this metavar.
-    commands = pacepro_parser.add_subparsers(
-        dest="subcommand",
-        required=True,
-        metavar="{list,view,create,edit,delete,send}",
-    )
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     list_parser = commands.add_parser(
         "list",
         help="saved PacePro plans",
@@ -143,4 +130,3 @@ def register(
         "--raw", action="store_true", help="print the full Garmin response"
     )
     view_parser.set_defaults(run=pacepro_view)
-    return commands

@@ -39,19 +39,12 @@ def device_list(args: argparse.Namespace, connect: Connect) -> Any:
     return found if args.raw else [summarize(device) for device in found]
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    device_parser = subparsers.add_parser(
-        "device", help="devices: the watches registered to the account"
-    )
-    # `CliParser.explain` names a missing command by this metavar.
-    commands = device_parser.add_subparsers(
-        dest="subcommand", required=True, metavar="{list}"
-    )
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     list_parser = commands.add_parser(
         "list",
         help="registered devices",
         description="The devices registered to the Garmin Connect account, with "
-        "the ID that 'garmin course send --device' takes.",
+        "the ID that 'garmin course push --device' takes.",
     )
     list_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"

@@ -57,7 +57,7 @@ def kilocalories(value: str) -> float:
     return number
 
 
-def add_activity(args: argparse.Namespace, connect: Connect) -> Any:
+def create_activity(args: argparse.Namespace, connect: Connect) -> Any:
     given = [option for option in MANUAL if getattr(args, option[2:]) is not None]
     if args.file is not None:
         if given:
@@ -109,46 +109,45 @@ def add_activity(args: argparse.Namespace, connect: Connect) -> Any:
     return activity(shown, lambda: client)
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin activity add` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out; `garmin activity --help` names it.
-    add_parser = subparsers.add_parser(
-        "activity add",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    create_parser = commands.add_parser(
+        "create",
+        help="create a manual activity or upload a recording",
         description="Creates a private manual activity on Garmin Connect, or "
         "uploads a FIT, GPX or TCX file with --file, and prints the activity as "
-        "'garmin activity ID' does.",
+        "'garmin activity view ID' does.",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--file",
         help="FIT, GPX or TCX file to upload, or - for stdin; leave out the other "
         "options",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--type",
         help="Garmin type key: running, cycling, strength_training, ...",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--start",
         type=parse_datetime,
         metavar="'YYYY-MM-DD HH:MM'",
         help="local start time",
     )
-    add_parser.add_argument("--duration", type=minutes, help="whole minutes")
-    add_parser.add_argument(
+    create_parser.add_argument("--duration", type=minutes, help="whole minutes")
+    create_parser.add_argument(
         "--distance", type=kilometers, help="kilometers (default: 0)"
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--calories",
         type=kilocalories,
         metavar="KCAL",
         help="kilocalories burned (default: Garmin's estimate)",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--name", help="activity name (default: the type, like 'Strength Training')"
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--tz",
         metavar="ZONE",
         help="IANA time zone, like Europe/Warsaw (default: this machine's)",
     )
-    add_parser.set_defaults(run=add_activity, parser=add_parser)
+    create_parser.set_defaults(run=create_activity, parser=create_parser)

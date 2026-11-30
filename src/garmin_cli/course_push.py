@@ -7,7 +7,7 @@ from garmin_cli.courses import course_id, fetch_course
 from garmin_cli.devices import device_id, find_device
 
 
-def send_course(args: argparse.Namespace, connect: Connect) -> Any:
+def push_course(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     course = fetch_course(client, args.id)
     device = find_device(client, args.device)
@@ -53,23 +53,23 @@ def send_course(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    send_parser = commands.add_parser(
-        "send",
+    push_parser = commands.add_parser(
+        "push",
         help="queue a course for a watch",
         description="Queues a saved course for one device, like 'Send to Device' in "
         "Garmin Connect. Garmin accepting the message does not mean the course is on "
         "the watch: the watch gets it on its next sync.",
     )
-    send_parser.add_argument(
+    push_parser.add_argument(
         "id", type=course_id, help="course ID from 'garmin course list'"
     )
-    send_parser.add_argument(
+    push_parser.add_argument(
         "--device",
         type=device_id,
         required=True,
         help="device ID from 'garmin device list'",
     )
-    send_parser.add_argument(
-        "--raw", action="store_true", help="print Garmin's answer to the send"
+    push_parser.add_argument(
+        "--raw", action="store_true", help="print Garmin's answer to the push"
     )
-    send_parser.set_defaults(run=send_course)
+    push_parser.set_defaults(run=push_course)

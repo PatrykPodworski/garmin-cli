@@ -66,7 +66,7 @@ DETAIL = {
 def test_workouts_compact_list(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workouts=[INTERVALS, EASY])
 
-    result = run_json(["workouts"], client, capsys)
+    result = run_json(["workout", "list"], client, capsys)
 
     assert client.calls == [("get_workouts", (0, 20), {})]
     assert result == [
@@ -83,19 +83,19 @@ def test_workouts_compact_list(capsys: pytest.CaptureFixture[str]) -> None:
 def test_workouts_empty_library(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workouts=[])
 
-    assert run_json(["workouts"], client, capsys) == []
+    assert run_json(["workout", "list"], client, capsys) == []
 
 
 def test_workouts_missing_fields(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workouts=[{"workoutId": 503, "sportType": None}])
 
-    assert run_json(["workouts"], client, capsys) == [{"id": 503}]
+    assert run_json(["workout", "list"], client, capsys) == [{"id": 503}]
 
 
 def test_workouts_raw(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workouts=[INTERVALS])
 
-    result = run_json(["workouts", "--limit", "1", "--raw"], client, capsys)
+    result = run_json(["workout", "list", "--limit", "1", "--raw"], client, capsys)
 
     assert client.calls == [("get_workouts", (0, 1), {})]
     assert result == [INTERVALS]
@@ -116,7 +116,7 @@ class PagedClient:
 def test_workouts_pages_above_100(capsys: pytest.CaptureFixture[str]) -> None:
     client = PagedClient(300)
 
-    result = run_json(["workouts", "--limit", "250"], client, capsys)
+    result = run_json(["workout", "list", "--limit", "250"], client, capsys)
 
     assert client.calls == [(0, 100), (100, 100), (200, 50)]
     assert [w["id"] for w in result] == list(range(1, 251))
@@ -127,7 +127,7 @@ def test_workouts_stops_at_the_end_of_the_library(
 ) -> None:
     client = PagedClient(150)
 
-    result = run_json(["workouts", "--limit", "500"], client, capsys)
+    result = run_json(["workout", "list", "--limit", "500"], client, capsys)
 
     assert client.calls == [(0, 100), (100, 100)]
     assert len(result) == 150
@@ -136,7 +136,7 @@ def test_workouts_stops_at_the_end_of_the_library(
 def test_workout_with_steps(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workout_by_id=DETAIL)
 
-    result = run_json(["workout", "501"], client, capsys)
+    result = run_json(["workout", "view", "501"], client, capsys)
 
     assert client.calls == [("get_workout_by_id", (501,), {})]
     assert result == {
@@ -199,7 +199,7 @@ def test_workout_shows_strength_exercises_and_weights(
         }
     )
 
-    assert run_json(["workout", "9"], client, capsys)["steps"] == [
+    assert run_json(["workout", "view", "9"], client, capsys)["steps"] == [
         {"type": "interval"},
         {
             "type": "interval",
@@ -215,21 +215,21 @@ def test_workout_shows_strength_exercises_and_weights(
 def test_workout_missing_fields(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workout_by_id={"workoutId": 1})
 
-    assert run_json(["workout", "1"], client, capsys) == {"id": 1, "steps": []}
+    assert run_json(["workout", "view", "1"], client, capsys) == {"id": 1, "steps": []}
 
 
 def test_workout_raw(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workout_by_id=DETAIL)
 
-    assert run_json(["workout", "501", "--raw"], client, capsys) == DETAIL
+    assert run_json(["workout", "view", "501", "--raw"], client, capsys) == DETAIL
 
 
 def test_workout_unknown_id(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workout_by_id=GarminConnectNotFoundError("404"))
 
-    assert main(["workout", "999"], connect=lambda: client) == 1
+    assert main(["workout", "view", "999"], connect=lambda: client) == 1
     assert capsys.readouterr().err == (
-        "garmin: No workout with ID 999. Run 'garmin workouts' to list IDs.\n"
+        "garmin: No workout with ID 999. Run 'garmin workout list' to list IDs.\n"
     )
 
 
@@ -238,22 +238,23 @@ def test_workout_invalid_id(value: str, capsys: pytest.CaptureFixture[str]) -> N
     client = FakeClient(get_workout_by_id=DETAIL)
 
     with pytest.raises(SystemExit) as exit:
-        main(["workout", value], connect=lambda: client)
+        main(["workout", "view", value], connect=lambda: client)
 
     assert exit.value.code == 2
     assert capsys.readouterr().err == (
-        f"garmin: Invalid workout ID '{value}'. Run 'garmin workouts' to list IDs.\n"
+        f"garmin: Invalid workout ID '{value}'. Run 'garmin workout list' to list "
+        "IDs.\n"
     )
 
 
 def test_workout_missing_id(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit:
-        main(["workout"])
+        main(["workout", "view"])
 
     assert exit.value.code == 2
     assert capsys.readouterr().err == (
-        "garmin: Missing workout ID. Run 'garmin workouts' to list IDs, "
-        "then 'garmin workout <id>'.\n"
+        "garmin: Missing workout ID. Run 'garmin workout list' to list IDs, "
+        "then 'garmin workout view <id>'.\n"
     )
 
 
@@ -390,17 +391,6 @@ def test_workout_calendar_to_before_from_exits_2(
         "after --from.\n"
     )
     assert client.calls == []
-
-
-def test_workout_help_names_its_subcommands(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    with pytest.raises(SystemExit):
-        main(["workout", "--help"])
-
-    help_text = " ".join(capsys.readouterr().out.split())
-    for command in ("add", "delete", "schedule", "unschedule", "calendar"):
-        assert f"'garmin workout {command}'" in help_text
 
 
 def test_workout_calendar_empty_range(capsys: pytest.CaptureFixture[str]) -> None:

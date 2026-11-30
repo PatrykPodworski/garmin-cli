@@ -18,17 +18,16 @@ def delete_workout(args: argparse.Namespace, connect: Connect) -> Any:
     return {"deleted": args.id}
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin workout delete` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out.
-    delete_parser = subparsers.add_parser(
-        "workout delete",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    delete_parser = commands.add_parser(
+        "delete",
+        help="delete a workout and its calendar entries",
         description="Deletes a workout from the Garmin Connect workout library "
         "without asking, with its calendar entries. --dry-run shows what would be "
         "deleted.",
     )
     delete_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workouts'"
+        "id", type=workout_id, help="workout ID from 'garmin workout list'"
     )
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the workout, delete nothing"

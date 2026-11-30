@@ -7,7 +7,7 @@ from garmin_cli.devices import device_id, find_device
 from garmin_cli.pacepro import fetch_plan, plan_id, plan_path
 
 
-def send_plan(args: argparse.Namespace, connect: Connect) -> Any:
+def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     plan = fetch_plan(client, args.id)
     device = find_device(client, args.device)
@@ -40,24 +40,24 @@ def send_plan(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    send_parser = commands.add_parser(
-        "send",
+    push_parser = commands.add_parser(
+        "push",
         help="queue a PacePro plan for a watch",
         description="Queues a PacePro plan for one device, like 'Send to Device' in "
         "Garmin Connect. Garmin accepting it does not mean the plan is on the watch: "
         "the watch gets it on its next sync. The plan's course has to be on the "
-        "watch too; send it with 'garmin course send' if it does not arrive.",
+        "watch too; push it with 'garmin course push' if it does not arrive.",
     )
-    send_parser.add_argument(
+    push_parser.add_argument(
         "id", type=plan_id, help="plan ID from 'garmin pacepro list'"
     )
-    send_parser.add_argument(
+    push_parser.add_argument(
         "--device",
         type=device_id,
         required=True,
         help="device ID from 'garmin device list'",
     )
-    send_parser.add_argument(
-        "--raw", action="store_true", help="print Garmin's answer to the send"
+    push_parser.add_argument(
+        "--raw", action="store_true", help="print Garmin's answer to the push"
     )
-    send_parser.set_defaults(run=send_plan)
+    push_parser.set_defaults(run=push_plan)

@@ -36,7 +36,7 @@ RIDE = {
 def test_activities_compact_list(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_activities=[RUN, RIDE])
 
-    result = run_json(["activities"], client, capsys)
+    result = run_json(["activity", "list"], client, capsys)
 
     assert client.calls == [("get_activities", (0, 20), {"activitytype": None})]
     assert result == [
@@ -70,7 +70,8 @@ def test_activities_filters(capsys: pytest.CaptureFixture[str]) -> None:
 
     result = run_json(
         [
-            "activities",
+            "activity",
+            "list",
             "--from",
             "2026-07-01",
             "--to",
@@ -93,14 +94,14 @@ def test_activities_filters(capsys: pytest.CaptureFixture[str]) -> None:
 def test_activities_recent_by_type(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_activities=[])
 
-    assert run_json(["activities", "--type", "cycling"], client, capsys) == []
+    assert run_json(["activity", "list", "--type", "cycling"], client, capsys) == []
     assert client.calls == [("get_activities", (0, 20), {"activitytype": "cycling"})]
 
 
 def test_activities_to_without_from(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_activities_by_date=[RUN])
 
-    run_json(["activities", "--to", "2026-07-05"], client, capsys)
+    run_json(["activity", "list", "--to", "2026-07-05"], client, capsys)
 
     assert client.calls == [
         ("get_activities_by_date", ("2000-01-01", "2026-07-05", None), {})
@@ -110,7 +111,7 @@ def test_activities_to_without_from(capsys: pytest.CaptureFixture[str]) -> None:
 def test_activities_from_without_to(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_activities_by_date=[RUN])
 
-    run_json(["activities", "--from", "2026-07-01"], client, capsys)
+    run_json(["activity", "list", "--from", "2026-07-01"], client, capsys)
 
     assert client.calls == [("get_activities_by_date", ("2026-07-01", None, None), {})]
 
@@ -118,11 +119,13 @@ def test_activities_from_without_to(capsys: pytest.CaptureFixture[str]) -> None:
 def test_activities_without_type(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_activities=[{"activityId": 103}])
 
-    assert run_json(["activities"], client, capsys) == [{"id": 103}]
+    assert run_json(["activity", "list"], client, capsys) == [{"id": 103}]
 
 
 def test_activities_raw(capsys: pytest.CaptureFixture[str]) -> None:
-    result = run_json(["activities", "--raw"], FakeClient(get_activities=[RUN]), capsys)
+    result = run_json(
+        ["activity", "list", "--raw"], FakeClient(get_activities=[RUN]), capsys
+    )
 
     assert result == [RUN]
 
@@ -173,7 +176,7 @@ def activity_client(
 def test_activity_detail(capsys: pytest.CaptureFixture[str]) -> None:
     client = activity_client()
 
-    result = run_json(["activity", "101"], client, capsys)
+    result = run_json(["activity", "view", "101"], client, capsys)
 
     assert client.calls == [
         ("get_activity", ("101",), {}),
@@ -207,7 +210,7 @@ def test_activity_detail(capsys: pytest.CaptureFixture[str]) -> None:
 def test_activity_not_synced(capsys: pytest.CaptureFixture[str]) -> None:
     client = activity_client({"activityId": 101}, {}, [])
 
-    result = run_json(["activity", "101"], client, capsys)
+    result = run_json(["activity", "view", "101"], client, capsys)
 
     assert result == {"id": 101, "laps": [], "hr_zones": []}
 
@@ -220,18 +223,19 @@ class MissingActivity:
 def test_activity_not_found_exits_1(capsys: pytest.CaptureFixture[str]) -> None:
     client: Any = MissingActivity()
 
-    assert main(["activity", "999"], connect=lambda: client) == 1
+    assert main(["activity", "view", "999"], connect=lambda: client) == 1
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err == (
-        "garmin: No activity with ID 999. Run 'garmin activities' to list recent IDs.\n"
+        "garmin: No activity with ID 999. Run 'garmin activity list' to list recent "
+        "IDs.\n"
     )
 
 
 def test_activity_raw(capsys: pytest.CaptureFixture[str]) -> None:
     client = activity_client()
 
-    result = run_json(["activity", "101", "--raw"], client, capsys)
+    result = run_json(["activity", "view", "101", "--raw"], client, capsys)
 
     assert result["summary"] == DETAIL
     assert result["splits"]["lapDTOs"][0]["startLatitude"] == 1.0
@@ -248,13 +252,13 @@ def test_activity_invalid_id_exits_2_without_login(
     capsys: pytest.CaptureFixture[str], value: str, extra: list[str]
 ) -> None:
     with pytest.raises(SystemExit) as exit:
-        main(["activity", value, *extra], connect=never_connect)
+        main(["activity", "view", value, *extra], connect=never_connect)
 
     out = capsys.readouterr()
     assert (exit.value.code, out.out, out.err) == (
         2,
         "",
-        f"garmin: Invalid activity ID '{value}'. Run 'garmin activities' to list "
+        f"garmin: Invalid activity ID '{value}'. Run 'garmin activity list' to list "
         "IDs.\n",
     )
 
@@ -262,7 +266,7 @@ def test_activity_invalid_id_exits_2_without_login(
 def test_activity_takes_id_1(capsys: pytest.CaptureFixture[str]) -> None:
     client = activity_client()
 
-    run_json(["activity", "1"], client, capsys)
+    run_json(["activity", "view", "1"], client, capsys)
 
     assert client.calls[0] == ("get_activity", ("1",), {})
 
@@ -275,7 +279,7 @@ def test_activities_to_before_from_exits_2(
 
     with pytest.raises(SystemExit) as exit:
         main(
-            ["activities", "--from", "2026-07-05", "--to", "2026-07-04"],
+            ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-04"],
             connect=connect,
         )
 
@@ -291,7 +295,9 @@ def test_activities_same_day_range(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_activities_by_date=[RUN])
 
     run_json(
-        ["activities", "--from", "2026-07-05", "--to", "2026-07-05"], client, capsys
+        ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-05"],
+        client,
+        capsys,
     )
 
     assert client.calls == [

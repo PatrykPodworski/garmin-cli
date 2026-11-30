@@ -7,7 +7,7 @@ import pytest
 from conftest import FakeClient
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 from test_strength import PLAN, STRENGTH, UPLOADED
-from test_workout_add import WORKOUT, run, write
+from test_workout_create import WORKOUT, run, write
 from test_workouts import DETAIL, SUMMARY
 
 SHOWN = {
@@ -84,7 +84,7 @@ def test_workout_edit_unknown_id_exits_1_without_update(
     assert result == (
         1,
         "",
-        "garmin: No workout with ID 501. Run 'garmin workouts' to list IDs.\n",
+        "garmin: No workout with ID 501. Run 'garmin workout list' to list IDs.\n",
     )
     assert [call[0] for call in client.calls] == ["get_workout_by_id"]
 
@@ -135,7 +135,8 @@ def test_workout_edit_invalid_id_exits_2(
     assert result == (
         2,
         "",
-        f"garmin: Invalid workout ID '{value}'. Run 'garmin workouts' to list IDs.\n",
+        f"garmin: Invalid workout ID '{value}'. Run 'garmin workout list' to list "
+        "IDs.\n",
     )
     assert client.calls == []
 
@@ -212,7 +213,7 @@ def test_workout_edit_strength_refuses_another_sport(
         1,
         "",
         "garmin: Workout 501 is not a strength workout. Check the ID with 'garmin "
-        "workouts', or edit it without --strength.\n",
+        "workout list', or edit it without --strength.\n",
     )
     assert [call[0] for call in client.calls] == ["get_workout_by_id"]
 

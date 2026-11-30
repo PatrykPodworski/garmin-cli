@@ -16,7 +16,7 @@ def reading_id(value: str) -> int:
     if number < 1:
         raise argparse.ArgumentTypeError(
             f"Invalid reading ID '{value}'. "
-            "Run 'garmin bp --from DATE --to DATE' to list IDs."
+            "Run 'garmin bp list --from DATE --to DATE' to list IDs."
         )
     return number
 
@@ -37,7 +37,7 @@ def delete_bp(args: argparse.Namespace, connect: Connect) -> Any:
     if reading is None:
         raise GarminCliError(
             f"No blood pressure reading with ID {args.id} on {day}.",
-            f"Run 'garmin bp --from {day} --to {day}' to list its IDs.",
+            f"Run 'garmin bp list --from {day} --to {day}' to list its IDs.",
         )
     record = bp_record(reading)
     at = record["time"][:5]
@@ -58,7 +58,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "asking. --dry-run shows what would be deleted.",
     )
     delete_parser.add_argument(
-        "id", type=reading_id, help="reading ID from 'garmin bp'"
+        "id", type=reading_id, help="reading ID from 'garmin bp list'"
     )
     delete_parser.add_argument(
         "--date",
