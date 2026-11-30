@@ -38,8 +38,6 @@ This repository is public. Never commit real Garmin data.
   parsing stops at login (#57, #60).
 - A change to a command updates `README.md` and `skills/garmin/SKILL.md` in the same PR
   (#60, #75).
-- Consumers in the `ai` repo (`calories`, skills) are edited by Patryk or a session he
-  allows, never by this repo's agents (#98).
 - Add a runtime dependency only when the issue asks for one; issues have chosen the
   standard library or the existing client each time (#71, #75, #91).
 
