@@ -265,3 +265,35 @@ def test_activity_takes_id_1(capsys: pytest.CaptureFixture[str]) -> None:
     run_json(["activity", "1"], client, capsys)
 
     assert client.calls[0] == ("get_activity", ("1",), {})
+
+
+def test_activities_to_before_from_exits_2(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def connect() -> FakeClient:
+        raise AssertionError("connected")
+
+    with pytest.raises(SystemExit) as exit:
+        main(
+            ["activities", "--from", "2026-07-05", "--to", "2026-07-04"],
+            connect=connect,
+        )
+
+    assert exit.value.code == 2
+    assert capsys.readouterr() == (
+        "",
+        "garmin: --to 2026-07-04 is before --from 2026-07-05. Give a --to on or after "
+        "--from.\n",
+    )
+
+
+def test_activities_same_day_range(capsys: pytest.CaptureFixture[str]) -> None:
+    client = FakeClient(get_activities_by_date=[RUN])
+
+    run_json(
+        ["activities", "--from", "2026-07-05", "--to", "2026-07-05"], client, capsys
+    )
+
+    assert client.calls == [
+        ("get_activities_by_date", ("2026-07-05", "2026-07-05", None), {})
+    ]

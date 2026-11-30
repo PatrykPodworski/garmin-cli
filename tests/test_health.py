@@ -176,3 +176,37 @@ def test_raw_prints_full_response(
     client = FakeClient(**{method: response})
 
     assert run_health(client, capsys, command, "--raw") == response
+
+
+@pytest.mark.parametrize("command", ["weight", "bp"])
+@pytest.mark.parametrize(
+    ("argv", "start", "end"),
+    [
+        (["--from", "2026-07-05", "--to", "2026-07-04"], "2026-07-05", "2026-07-04"),
+        # --from defaults to today, so --to alone in the past reverses the range.
+        (
+            ["--to", "2026-07-04"],
+            date.today().isoformat(),
+            "2026-07-04",
+        ),
+    ],
+)
+def test_range_to_before_from_exits_2(
+    command: str,
+    argv: list[str],
+    start: str,
+    end: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def connect() -> FakeClient:
+        raise AssertionError("connected")
+
+    with pytest.raises(SystemExit) as exit:
+        main([command, *argv], connect=connect)
+
+    assert exit.value.code == 2
+    assert capsys.readouterr() == (
+        "",
+        f"garmin: --to {end} is before --from {start}. Give a --to on or after "
+        "--from.\n",
+    )

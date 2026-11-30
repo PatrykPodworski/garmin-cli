@@ -1,7 +1,9 @@
 import argparse
 import os
+from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import NoReturn
 
 LOCALTIME = Path("/etc/localtime")
 
@@ -80,6 +82,14 @@ def add_date_argument(parser: argparse._ActionsContainer) -> None:
         type=parse_date,
         help="today | yesterday | tomorrow | YYYY-MM-DD (default: today)",
     )
+
+
+def check_range(
+    start: date | None, end: date | None, fail: Callable[[str], NoReturn]
+) -> None:
+    """Exits 2 through `fail` when both bounds are set and `end` is before `start`."""
+    if start and end and end < start:
+        fail(f"--to {end} is before --from {start}. Give a --to on or after --from.")
 
 
 def add_range_arguments(parser: argparse.ArgumentParser, default: date | None) -> None:

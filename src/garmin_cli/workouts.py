@@ -6,7 +6,7 @@ from garminconnect import GarminConnectNotFoundError
 
 from garmin_cli.activities import positive_int
 from garmin_cli.client import Connect, GarminClient
-from garmin_cli.dates import parse_date
+from garmin_cli.dates import check_range, parse_date
 from garmin_cli.errors import GarminCliError
 from garmin_cli.exercises import display_name
 
@@ -100,10 +100,7 @@ def workout(args: argparse.Namespace, connect: Connect) -> Any:
 def calendar(args: argparse.Namespace, connect: Connect) -> Any:
     start = args.start
     end = args.end or start + timedelta(weeks=4)
-    if end < start:
-        args.parser.fail(
-            f"--to {end} is before --from {start}. Give a --to on or after --from."
-        )
+    check_range(start, end, args.parser.fail)
     client = connect()
     first = start.year * 12 + start.month - 1
     last = end.year * 12 + end.month - 1
