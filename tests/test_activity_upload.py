@@ -121,6 +121,22 @@ def test_activity_add_file_uploads_and_prints_the_activity(
     assert sleeps == []
 
 
+def test_activity_add_file_read_back_error_still_confirms(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    client = upload_client()
+    client.responses["get_activity"] = GarminConnectConnectionError("Server error")
+    path = write(tmp_path)
+
+    assert run(add(path), client, capsys) == (
+        1,
+        "",
+        f"garmin: Uploaded '{path}' as activity 101.\n"
+        "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
+        "Server error). Check your internet connection and try again.\n",
+    )
+
+
 def test_activity_add_file_reads_stdin(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

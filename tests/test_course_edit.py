@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, fail_after
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 from test_courses import COURSE, INVALID_ID, SHOWN, TYPES, run
 
@@ -65,6 +65,40 @@ def test_course_edit_fetches_the_course_when_garmin_answers_empty(
         ("get_course", (111,), {}),
         ("get_activity_types", (), {}),
     ]
+
+
+def test_course_edit_names_the_course_garmin_stored(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = edit_client(saved={**COURSE, "courseName": "Hill Repeats (2)"})
+
+    code, _, err = run(
+        ["course", "edit", "111", "--name", "Hill Repeats"], client, capsys
+    )
+
+    assert (code, err) == (0, 'garmin: Updated course "Hill Repeats (2)" (ID 111).\n')
+
+
+def test_course_edit_read_back_error_names_the_course_sent(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = edit_client(saved=None)
+    fail_after(
+        client,
+        "update_course",
+        "get_course",
+        GarminConnectConnectionError("Server error"),
+    )
+
+    result = run(["course", "edit", "111", "--name", "Hill Repeats"], client, capsys)
+
+    assert result == (
+        1,
+        "",
+        'garmin: Updated course "Hill Repeats" (ID 111).\n'
+        "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
+        "Server error). Check your internet connection and try again.\n",
+    )
 
 
 def test_course_edit_without_name_shows_id(

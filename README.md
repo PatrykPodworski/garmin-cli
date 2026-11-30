@@ -182,7 +182,8 @@ Garmin Connect app, then prints the night as `garmin sleep` does. The date works
 in `garmin sleep` and defaults to today. `--start` and `--end` are both required,
 in local `HH:MM`. The end is on the wake-up date; a start earlier than the end is on
 the same date, and a later one is on the evening before. Garmin Connect recomputes
-the sleep stages at once, but the sleep score may update later. A start equal to
+the sleep stages at once, but the sleep score may update later. stderr gets
+`garmin: Set your sleep to 2026-07-04 23:10 - 2026-07-05 06:45.` A start equal to
 the end exits with status 2, and a night that has not synced exits with status 1.
 
 The times are converted with the night's own offsets from Garmin Connect: the start
@@ -216,7 +217,8 @@ composition leaves those fields `null`. A range with no weigh-ins prints `[]`. B
 in the past, exits with status 2.
 
 `weight add` logs a manual weigh-in and prints what it logged:
-`{"date": "2026-07-05", "time": "07:30:00", "weight": 82.4, "unit": "kg"}`.
+`{"date": "2026-07-05", "time": "07:30:00", "weight": 82.4, "unit": "kg"}`. stderr
+gets `garmin: Logged weight 82.4 kg at 2026-07-05 07:30.`
 
 ```sh
 garmin weight add 82.4                           # kg, now
@@ -379,6 +381,7 @@ with status 2 and suggests the closest one. `--start` is local
 Garmin estimates them, often far below its web form's value. `--name` defaults to the type, like `Strength Training`. The time zone
 is the machine's, from `TZ` or the `/etc/localtime` link; `--tz Europe/Warsaw`
 overrides it, and a machine without one exits with status 2 and asks for `--tz`.
+stderr gets `garmin: Created activity "Park run" (ID 1234567890).`
 
 `--file FILE` uploads a FIT, GPX or TCX file instead, for example an activity
 recorded by another app or device; `--file -` reads stdin. The file brings its own

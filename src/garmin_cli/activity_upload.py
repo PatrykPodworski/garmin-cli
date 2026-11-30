@@ -120,6 +120,5 @@ def upload(args: argparse.Namespace, connect: Connect) -> Any:
     if "location" not in status.headers or failures(status):
         raise rejected(source, status)
     activity_id = status.headers["location"].rpartition("/")[2]
-    shown = activity(argparse.Namespace(id=activity_id, raw=False), lambda: client)
     print(f"garmin: Uploaded {source} as activity {activity_id}.", file=sys.stderr)
-    return shown
+    return activity(argparse.Namespace(id=activity_id, raw=False), lambda: client)

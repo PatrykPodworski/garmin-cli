@@ -35,3 +35,15 @@ class FakeClient:
 def run_json(argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]) -> Any:
     assert main(argv, connect=lambda: client) == 0
     return json.loads(capsys.readouterr().out)
+
+
+def fail_after(client: FakeClient, write: str, read: str, error: BaseException) -> None:
+    """Makes `client.<read>(...)` raise `error` once `client.<write>(...)` has run."""
+    call = getattr(client, write)
+
+    def write_then_fail(*args: Any, **kwargs: Any) -> Any:
+        result = call(*args, **kwargs)
+        client.responses[read] = error
+        return result
+
+    setattr(client, write, write_then_fail)

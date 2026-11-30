@@ -26,13 +26,13 @@ def edit_course(args: argparse.Namespace, connect: Connect) -> Any:
     if args.privacy is not None:
         body = {**body, "rulePK": PRIVACY[args.privacy]}
     saved = course_write(args.id, lambda: client.update_course(args.id, body))
-    if saved is None:
-        saved = fetch_course(client, args.id)
-    name = saved.get("courseName")
+    name = (saved or body).get("courseName")
     what = (
         f'course "{name}" (ID {args.id})' if name is not None else f"course {args.id}"
     )
     print(f"garmin: Updated {what}.", file=sys.stderr)
+    if saved is None:
+        saved = fetch_course(client, args.id)
     return summarize(saved, type_keys(client))
 
 

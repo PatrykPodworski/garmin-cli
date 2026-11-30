@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -335,6 +336,37 @@ def test_activity_add_garmin_error_exits_1(
     assert err == (
         "garmin: Garmin Connect rejected the request (HTTP 400). Check the values you "
         "gave, or rerun with --debug to see Garmin's response.\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("option", "name"),
+    [([], "Strength Training"), (["--name", "Park run"], "Park run")],
+)
+def test_activity_add_confirms_on_stderr(
+    capsys: pytest.CaptureFixture[str], option: list[str], name: str
+) -> None:
+    client = add_client()
+
+    assert main([*ARGS, "--duration", "45", *option], connect=lambda: client) == 0
+    out = capsys.readouterr()
+    assert json.loads(out.out)["id"] == 101
+    assert out.err == f'garmin: Created activity "{name}" (ID 101).\n'
+
+
+def test_activity_add_read_back_error_still_confirms(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = add_client()
+    client.responses["get_activity"] = GarminConnectConnectionError("Server error")
+
+    code, err = run_error([*ARGS, "--duration", "45"], client, capsys)
+
+    assert code == 1
+    assert err == (
+        'garmin: Created activity "Strength Training" (ID 101).\n'
+        "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
+        "Server error). Check your internet connection and try again.\n"
     )
 
 

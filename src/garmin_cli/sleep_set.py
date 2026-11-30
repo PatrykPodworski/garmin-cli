@@ -1,4 +1,5 @@
 import argparse
+import sys
 from datetime import date
 from typing import Any
 
@@ -45,6 +46,10 @@ def set_sleep(args: argparse.Namespace, connect: Connect) -> Any:
             "sleepWindowConfirmed": True,
         },
         api=True,
+    )
+    print(
+        f"garmin: Set your sleep to {start:%Y-%m-%d %H:%M} - {end:%Y-%m-%d %H:%M}.",
+        file=sys.stderr,
     )
     return summarize(fetch(args, client, "sleepTimeSeconds"))
 
