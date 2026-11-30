@@ -67,25 +67,25 @@ def run(
     return code, out.out, out.err
 
 
-def test_workout_add_uploads_the_file_unchanged(
+def test_workout_create_uploads_the_file_unchanged(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client()
     path = write(tmp_path, json.dumps(WORKOUT))
 
-    code, out, err = run(["workout", "add", "--file", path], client, capsys)
+    code, out, err = run(["workout", "create", "--file", path], client, capsys)
 
     assert (code, json.loads(out), err) == (0, SHOWN, CREATED_LINE)
     assert client.calls == [("upload_workout", (WORKOUT,), {})]
 
 
-def test_workout_add_reads_stdin(
+def test_workout_create_reads_stdin(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client = add_client()
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(WORKOUT)))
 
-    code, out, err = run(["workout", "add", "--file", "-"], client, capsys)
+    code, out, err = run(["workout", "create", "--file", "-"], client, capsys)
 
     assert (code, json.loads(out), err) == (0, SHOWN, CREATED_LINE)
     assert client.calls == [("upload_workout", (WORKOUT,), {})]
@@ -99,14 +99,14 @@ def test_workout_add_reads_stdin(
         ("yesterday", (date.today() - timedelta(days=1)).isoformat()),
     ],
 )
-def test_workout_add_schedules_the_new_workout(
+def test_workout_create_schedules_the_new_workout(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, value: str, day: str
 ) -> None:
     client = add_client()
     path = write(tmp_path, json.dumps(WORKOUT))
 
     code, out, err = run(
-        ["workout", "add", "--file", path, "--schedule", value], client, capsys
+        ["workout", "create", "--file", path, "--schedule", value], client, capsys
     )
 
     assert (code, json.loads(out)) == (0, {**SHOWN, "scheduled": day})
@@ -120,13 +120,13 @@ def test_workout_add_schedules_the_new_workout(
     ]
 
 
-def test_workout_add_without_duration_prints_null(
+def test_workout_create_without_duration_prints_null(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client({"workoutId": 555, "workoutName": "Easy Intervals"})
 
     code, out, _ = run(
-        ["workout", "add", "--file", write(tmp_path, json.dumps(WORKOUT))],
+        ["workout", "create", "--file", write(tmp_path, json.dumps(WORKOUT))],
         client,
         capsys,
     )
@@ -134,14 +134,14 @@ def test_workout_add_without_duration_prints_null(
     assert (code, json.loads(out)) == (0, {**SHOWN, "estimated_duration_min": None})
 
 
-def test_workout_add_invalid_schedule_exits_2(
+def test_workout_create_invalid_schedule_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client()
     path = write(tmp_path, json.dumps(WORKOUT))
 
     result = run(
-        ["workout", "add", "--file", path, "--schedule", "soon"], client, capsys
+        ["workout", "create", "--file", path, "--schedule", "soon"], client, capsys
     )
 
     assert result == (
@@ -152,13 +152,13 @@ def test_workout_add_invalid_schedule_exits_2(
     assert client.calls == []
 
 
-def test_workout_add_missing_file_exits_2(
+def test_workout_create_missing_file_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client()
     path = str(tmp_path / "nope.json")
 
-    result = run(["workout", "add", "--file", path], client, capsys)
+    result = run(["workout", "create", "--file", path], client, capsys)
 
     assert result == (
         2,
@@ -169,14 +169,14 @@ def test_workout_add_missing_file_exits_2(
     assert client.calls == []
 
 
-def test_workout_add_binary_file_exits_2(
+def test_workout_create_binary_file_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client()
     path = tmp_path / "workout.json"
     path.write_bytes(b"\xff\xfe\x00")
 
-    result = run(["workout", "add", "--file", str(path)], client, capsys)
+    result = run(["workout", "create", "--file", str(path)], client, capsys)
 
     assert result == (
         2,
@@ -187,13 +187,13 @@ def test_workout_add_binary_file_exits_2(
     assert client.calls == []
 
 
-def test_workout_add_invalid_json_names_the_line(
+def test_workout_create_invalid_json_names_the_line(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client()
     path = write(tmp_path, '{\n  "workoutName": "x"\n  "sportType": {}\n}')
 
-    result = run(["workout", "add", "--file", path], client, capsys)
+    result = run(["workout", "create", "--file", path], client, capsys)
 
     assert result == (
         2,
@@ -204,13 +204,13 @@ def test_workout_add_invalid_json_names_the_line(
     assert client.calls == []
 
 
-def test_workout_add_invalid_json_on_stdin_says_stdin(
+def test_workout_create_invalid_json_on_stdin_says_stdin(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client = add_client()
     monkeypatch.setattr("sys.stdin", io.StringIO(""))
 
-    result = run(["workout", "add", "--file", "-"], client, capsys)
+    result = run(["workout", "create", "--file", "-"], client, capsys)
 
     assert result == (
         2,
@@ -222,13 +222,13 @@ def test_workout_add_invalid_json_on_stdin_says_stdin(
 
 
 @pytest.mark.parametrize("text", ["[]", '"workout"', "null"])
-def test_workout_add_non_object_exits_2(
+def test_workout_create_non_object_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, text: str
 ) -> None:
     client = add_client()
     path = write(tmp_path, text)
 
-    result = run(["workout", "add", "--file", path], client, capsys)
+    result = run(["workout", "create", "--file", path], client, capsys)
 
     assert result == (
         2,
@@ -248,7 +248,7 @@ def test_workout_add_non_object_exits_2(
         (["workoutName", "workoutSegments"], "workoutName, workoutSegments"),
     ],
 )
-def test_workout_add_missing_key_exits_2(
+def test_workout_create_missing_key_exits_2(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     missing: list[str],
@@ -258,7 +258,7 @@ def test_workout_add_missing_key_exits_2(
     workout = {key: value for key, value in WORKOUT.items() if key not in missing}
     path = write(tmp_path, json.dumps(workout))
 
-    result = run(["workout", "add", "--file", path], client, capsys)
+    result = run(["workout", "create", "--file", path], client, capsys)
 
     assert result == (
         2,
@@ -269,27 +269,30 @@ def test_workout_add_missing_key_exits_2(
     assert client.calls == []
 
 
-def test_workout_add_missing_file_option_exits_2(
+def test_workout_create_missing_file_option_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    result = run(["workout", "add"], add_client(), capsys)
+    result = run(["workout", "create"], add_client(), capsys)
 
     assert result == (
         2,
         "",
-        "garmin: Missing --file for 'garmin workout add'. Run 'garmin workout add "
+        "garmin: Missing --file for 'garmin workout create'. Run 'garmin workout "
+        "create "
         "--help'.\n",
     )
 
 
-def test_workout_add_upload_error_exits_1(
+def test_workout_create_upload_error_exits_1(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client(GarminConnectConnectionError("API Error 400"))
     path = write(tmp_path, json.dumps(WORKOUT))
 
     code, out, err = run(
-        ["workout", "add", "--file", path, "--schedule", "2026-10-11"], client, capsys
+        ["workout", "create", "--file", path, "--schedule", "2026-10-11"],
+        client,
+        capsys,
     )
 
     assert (code, out) == (1, "")
@@ -300,14 +303,16 @@ def test_workout_add_upload_error_exits_1(
     assert [call[0] for call in client.calls] == ["upload_workout"]
 
 
-def test_workout_add_schedule_error_says_the_workout_exists(
+def test_workout_create_schedule_error_says_the_workout_exists(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = add_client(scheduled=GarminConnectConnectionError("API Error 500"))
     path = write(tmp_path, json.dumps(WORKOUT))
 
     code, out, err = run(
-        ["workout", "add", "--file", path, "--schedule", "2026-10-11"], client, capsys
+        ["workout", "create", "--file", path, "--schedule", "2026-10-11"],
+        client,
+        capsys,
     )
 
     assert (code, out) == (1, "")

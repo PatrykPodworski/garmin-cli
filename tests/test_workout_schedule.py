@@ -61,7 +61,7 @@ def test_workout_schedule_unknown_workout_exits_1_before_the_post(
     assert result == (
         1,
         "",
-        "garmin: No workout with ID 999. Run 'garmin workouts' to list IDs.\n",
+        "garmin: No workout with ID 999. Run 'garmin workout list' to list IDs.\n",
     )
     assert [call[0] for call in client.calls] == ["get_workout_by_id"]
 
@@ -90,7 +90,7 @@ def test_workout_schedule_error_prints_no_confirmation(
         ),
         (
             ["0", "2026-10-12"],
-            "Invalid workout ID '0'. Run 'garmin workouts' to list IDs.",
+            "Invalid workout ID '0'. Run 'garmin workout list' to list IDs.",
         ),
         (
             ["501"],

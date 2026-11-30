@@ -22,16 +22,15 @@ def delete_activity(args: argparse.Namespace, connect: Connect) -> Any:
     return {"deleted": int(args.id)}
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin activity delete` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out; `garmin activity --help` names it.
-    delete_parser = subparsers.add_parser(
-        "activity delete",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    delete_parser = commands.add_parser(
+        "delete",
+        help="delete an activity",
         description="Deletes an activity from Garmin Connect without asking. "
         "--dry-run shows what would be deleted.",
     )
     delete_parser.add_argument(
-        "id", type=activity_id, help="activity ID from 'garmin activities'"
+        "id", type=activity_id, help="activity ID from 'garmin activity list'"
     )
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the activity, delete nothing"

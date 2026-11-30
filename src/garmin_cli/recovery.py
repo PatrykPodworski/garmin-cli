@@ -148,15 +148,8 @@ def recovery(args: argparse.Namespace, connect: Connect) -> Any:
     return {"date": day, "recovery_time_h": recovery_hours(snapshot), **sections}
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    recovery_parser = subparsers.add_parser(
-        "recovery",
-        help="training readiness, training status, recovery time and HRV status",
-    )
-    # `CliParser.explain` names a missing command by this metavar.
-    view_parser = recovery_parser.add_subparsers(
-        dest="subcommand", required=True, metavar="{view}"
-    ).add_parser(
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    view_parser = commands.add_parser(
         "view",
         help="one day's recovery data",
         description="Training readiness and its factors, training status and "

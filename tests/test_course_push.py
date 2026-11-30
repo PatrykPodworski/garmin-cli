@@ -25,7 +25,7 @@ QUEUED = (
     'garmin: Queued course "Hill Loop" (ID 111) for device "Test Watch" (ID 3333). '
     "The watch gets it on its next sync.\n"
 )
-SEND = ["course", "send", "111", "--device", "3333"]
+SEND = ["course", "push", "111", "--device", "3333"]
 
 
 def send_client(answer: Any = ANSWER, **responses: Any) -> FakeClient:
@@ -52,7 +52,7 @@ def run(
     return code, out.out, out.err
 
 
-def test_course_send_posts_one_course_message(
+def test_course_push_posts_one_course_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client()
@@ -79,7 +79,7 @@ def test_course_send_posts_one_course_message(
 
 
 @pytest.mark.parametrize("answer", [None, [], {"status": "ok"}, [{}]])
-def test_course_send_answer_without_message_id_leaves_it_out(
+def test_course_push_answer_without_message_id_leaves_it_out(
     capsys: pytest.CaptureFixture[str], answer: Any
 ) -> None:
     code, out, err = run(SEND, send_client(answer), capsys)
@@ -88,19 +88,19 @@ def test_course_send_answer_without_message_id_leaves_it_out(
     assert "message_id" not in json.loads(out)
 
 
-def test_course_send_device_without_display_name_uses_the_model(
+def test_course_push_device_without_display_name_uses_the_model(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client(get_devices=[SCALE])
 
-    code, out, err = run(["course", "send", "111", "--device", "4444"], client, capsys)
+    code, out, err = run(["course", "push", "111", "--device", "4444"], client, capsys)
 
     assert code == 0
     assert 'for device "Test Scale" (ID 4444).' in err
     assert json.loads(out)["device"] == "Test Scale"
 
 
-def test_course_send_raw_prints_garmin_answer(
+def test_course_push_raw_prints_garmin_answer(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     code, out, err = run([*SEND, "--raw"], send_client(), capsys)
@@ -109,7 +109,7 @@ def test_course_send_raw_prints_garmin_answer(
     assert json.loads(out) == ANSWER
 
 
-def test_course_send_unknown_course_exits_before_the_send(
+def test_course_push_unknown_course_exits_before_the_send(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client(get_course=GarminConnectNotFoundError("404"))
@@ -122,7 +122,7 @@ def test_course_send_unknown_course_exits_before_the_send(
     assert [call[0] for call in client.calls] == ["get_course"]
 
 
-def test_course_send_unknown_device_exits_before_the_send(
+def test_course_push_unknown_device_exits_before_the_send(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client(get_devices=[SCALE])
@@ -135,7 +135,7 @@ def test_course_send_unknown_device_exits_before_the_send(
     assert [call[0] for call in client.calls] == ["get_course", "get_devices"]
 
 
-def test_course_send_rejected_by_garmin_exits_1(
+def test_course_push_rejected_by_garmin_exits_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client(post=GarminConnectConnectionError("API Error 400: bad"))
@@ -148,12 +148,12 @@ def test_course_send_rejected_by_garmin_exits_1(
 
 
 @pytest.mark.parametrize("value", ["x", "0", "-1"])
-def test_course_send_invalid_device_exits_2(
+def test_course_push_invalid_device_exits_2(
     capsys: pytest.CaptureFixture[str], value: str
 ) -> None:
     client = send_client()
 
-    assert run(["course", "send", "111", f"--device={value}"], client, capsys) == (
+    assert run(["course", "push", "111", f"--device={value}"], client, capsys) == (
         2,
         "",
         f"garmin: Invalid device ID '{value}'. Run 'garmin device list' to list IDs.\n",
@@ -161,12 +161,12 @@ def test_course_send_invalid_device_exits_2(
     assert client.calls == []
 
 
-def test_course_send_invalid_course_exits_2(
+def test_course_push_invalid_course_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client()
 
-    assert run(["course", "send", "abc", "--device", "3333"], client, capsys) == (
+    assert run(["course", "push", "abc", "--device", "3333"], client, capsys) == (
         2,
         "",
         "garmin: Invalid course ID 'abc'. Run 'garmin course list' to list IDs.\n",
@@ -174,24 +174,24 @@ def test_course_send_invalid_course_exits_2(
     assert client.calls == []
 
 
-def test_course_send_without_device_exits_2(
+def test_course_push_without_device_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = send_client()
 
-    assert run(["course", "send", "111"], client, capsys) == (
+    assert run(["course", "push", "111"], client, capsys) == (
         2,
         "",
-        "garmin: Missing --device for 'garmin course send'. Run 'garmin course send "
+        "garmin: Missing --device for 'garmin course push'. Run 'garmin course push "
         "--help'.\n",
     )
     assert client.calls == []
 
 
-def test_course_send_accepts_device_id_1(capsys: pytest.CaptureFixture[str]) -> None:
+def test_course_push_accepts_device_id_1(capsys: pytest.CaptureFixture[str]) -> None:
     client = send_client(get_devices=[{"deviceId": 1, "displayName": "One"}])
 
-    code, out, _ = run(["course", "send", "111", "--device", "1"], client, capsys)
+    code, out, _ = run(["course", "push", "111", "--device", "1"], client, capsys)
 
     assert code == 0
     assert json.loads(out)["device_id"] == 1

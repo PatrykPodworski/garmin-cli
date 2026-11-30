@@ -88,15 +88,8 @@ def exercise_list(args: argparse.Namespace, _connect: Connect) -> Any:
     ]
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    exercise_parser = subparsers.add_parser(
-        "exercise",
-        help="strength exercise names for 'garmin workout add --strength'",
-    )
-    # `CliParser.explain` names a missing command by this metavar.
-    list_parser = exercise_parser.add_subparsers(
-        dest="subcommand", required=True, metavar="{list}"
-    ).add_parser(
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    list_parser = commands.add_parser(
         "list",
         help="search the strength exercise catalog",
         description="Exercises from the Garmin Connect strength exercise catalog, "

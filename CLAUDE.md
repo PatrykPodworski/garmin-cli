@@ -46,8 +46,9 @@ This repository is public. Never commit real Garmin data.
 ## Commands
 
 - Names follow gh: `<noun> <verb>`, verbs `list view create edit delete set login
-  schedule unschedule calendar`, plus verbs added on purpose. New commands use it now;
-  #98 renames the old ones and drops the old names without aliases.
+  schedule unschedule calendar download push`, plus verbs added on purpose (#98).
+- `tests/test_cli.py` enforces it: every command is a noun with verbs from that list,
+  and every `'garmin …'` in a message names an existing command.
 - Every date argument takes `today | yesterday | tomorrow | YYYY-MM-DD` (#92). A
   timestamp is local `YYYY-MM-DD HH:MM`; a bare date is rejected (#62).
 - Sleep is filed under the wake-up date; `--night-of DATE` takes the lights-out date (#4).

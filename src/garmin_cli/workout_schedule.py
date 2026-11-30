@@ -33,16 +33,15 @@ def schedule_workout(args: argparse.Namespace, connect: Connect) -> Any:
     return entry
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin workout schedule` into this one command name. Without a
-    # `help`, `garmin --help` leaves it out.
-    schedule_parser = subparsers.add_parser(
-        "workout schedule",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    schedule_parser = commands.add_parser(
+        "schedule",
+        help="put a workout on the calendar",
         description="Puts a workout from the workout library on the Garmin Connect "
         "calendar. The watch gets it on its next sync.",
     )
     schedule_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workouts'"
+        "id", type=workout_id, help="workout ID from 'garmin workout list'"
     )
     schedule_parser.add_argument(
         "date", type=parse_date, help="today | yesterday | tomorrow | YYYY-MM-DD"

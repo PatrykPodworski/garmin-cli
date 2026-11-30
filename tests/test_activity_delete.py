@@ -101,7 +101,7 @@ def test_activity_delete_unknown_id_exits_1(
     assert result == (
         1,
         "",
-        "garmin: No activity with ID 999. Run 'garmin activities' to list recent "
+        "garmin: No activity with ID 999. Run 'garmin activity list' to list recent "
         "IDs.\n",
     )
     assert client.calls == [("get_activity", ("999",), {})]
@@ -118,7 +118,7 @@ def test_activity_delete_invalid_id_exits_2(
     assert result == (
         2,
         "",
-        f"garmin: Invalid activity ID '{value}'. Run 'garmin activities' to list "
+        f"garmin: Invalid activity ID '{value}'. Run 'garmin activity list' to list "
         "IDs.\n",
     )
     assert client.calls == []
@@ -132,7 +132,7 @@ def test_activity_delete_missing_id_exits_2(
     assert result == (
         2,
         "",
-        "garmin: Missing activity ID. Run 'garmin activities' to list IDs, then "
+        "garmin: Missing activity ID. Run 'garmin activity list' to list IDs, then "
         "'garmin activity delete <id>'.\n",
     )
 
@@ -147,23 +147,3 @@ def test_activity_delete_garmin_error_exits_1(
     assert (code, out) == (1, "")
     assert err.startswith("garmin: Could not reach Garmin Connect")
     assert "Deleted" not in err
-
-
-def test_activity_help_names_activity_delete(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    with pytest.raises(SystemExit):
-        main(["activity", "--help"])
-
-    assert "'garmin activity delete' deletes" in " ".join(
-        capsys.readouterr().out.split()
-    )
-
-
-def test_garmin_help_leaves_out_activity_delete(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    with pytest.raises(SystemExit):
-        main(["--help"])
-
-    assert "activity delete" not in capsys.readouterr().out

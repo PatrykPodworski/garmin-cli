@@ -63,7 +63,7 @@ def test_workout_delete_unknown_id_exits_1(
     assert result == (
         1,
         "",
-        "garmin: No workout with ID 999. Run 'garmin workouts' to list IDs.\n",
+        "garmin: No workout with ID 999. Run 'garmin workout list' to list IDs.\n",
     )
     assert client.calls == [("get_workout_by_id", (999,), {})]
 
@@ -79,7 +79,8 @@ def test_workout_delete_invalid_id_exits_2(
     assert result == (
         2,
         "",
-        f"garmin: Invalid workout ID '{value}'. Run 'garmin workouts' to list IDs.\n",
+        f"garmin: Invalid workout ID '{value}'. Run 'garmin workout list' to list "
+        "IDs.\n",
     )
     assert client.calls == []
 
@@ -92,7 +93,7 @@ def test_workout_delete_missing_id_exits_2(
     assert result == (
         2,
         "",
-        "garmin: Missing workout ID. Run 'garmin workouts' to list IDs, then "
+        "garmin: Missing workout ID. Run 'garmin workout list' to list IDs, then "
         "'garmin workout delete <id>'.\n",
     )
 

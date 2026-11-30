@@ -88,18 +88,7 @@ def course_view(args: argparse.Namespace, connect: Connect) -> Any:
     return raw if args.raw else summarize(raw, type_keys(client))
 
 
-def register(
-    subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]",
-) -> "argparse._SubParsersAction[argparse.ArgumentParser]":
-    """Returns the `course` commands, for the write modules to add `create`,
-    `send`, `delete` and `edit`."""
-    course_parser = subparsers.add_parser(
-        "course", help="courses: GPX routes the watch can follow"
-    )
-    # `CliParser.explain` names a missing command by this metavar.
-    commands = course_parser.add_subparsers(
-        dest="subcommand", required=True, metavar="{list,view,create,send,delete,edit}"
-    )
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     list_parser = commands.add_parser(
         "list",
         help="saved courses",
@@ -128,4 +117,3 @@ def register(
         "--raw", action="store_true", help="print the full Garmin response"
     )
     view_parser.set_defaults(run=course_view)
-    return commands

@@ -73,11 +73,11 @@ def duplicate(source: str, answer: Any) -> GarminCliError:
     if existing is None:
         return GarminCliError(
             f"{source} is already on Garmin Connect.",
-            "Run 'garmin activities' to find it.",
+            "Run 'garmin activity list' to find it.",
         )
     return GarminCliError(
         f"{source} is already on Garmin Connect as activity {existing}.",
-        f"Run 'garmin activity {existing}' to see it.",
+        f"Run 'garmin activity view {existing}' to see it.",
     )
 
 
@@ -110,7 +110,7 @@ def upload(args: argparse.Namespace, connect: Connect) -> Any:
     else:
         print(
             f"garmin: Uploaded {source}; Garmin is still processing it. "
-            "Run 'garmin activities' in a minute to find it.",
+            "Run 'garmin activity list' in a minute to find it.",
             file=sys.stderr,
         )
         return {

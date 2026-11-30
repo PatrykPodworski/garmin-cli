@@ -31,11 +31,10 @@ def unschedule_workout(args: argparse.Namespace, connect: Connect) -> Any:
     return {"unscheduled": args.schedule_id}
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    # `main` joins `garmin workout unschedule` into this one command name. Without
-    # a `help`, `garmin --help` leaves it out.
-    unschedule_parser = subparsers.add_parser(
-        "workout unschedule",
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    unschedule_parser = commands.add_parser(
+        "unschedule",
+        help="take one entry off the calendar",
         description="Takes one entry off the Garmin Connect calendar. The workout "
         "stays in the workout library.",
     )

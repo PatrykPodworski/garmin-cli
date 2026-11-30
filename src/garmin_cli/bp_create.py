@@ -6,7 +6,7 @@ from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.health import bp_record
-from garmin_cli.weight_add import local_time
+from garmin_cli.weight_create import local_time
 
 
 def whole_number(name: str, low: int, high: int) -> Callable[[str], int]:

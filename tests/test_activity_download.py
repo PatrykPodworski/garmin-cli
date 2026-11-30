@@ -249,7 +249,7 @@ def test_activity_download_manual_activity_exits_1(
         1,
         "",
         "garmin: Activity 101 is a manual entry, so it has no recording to "
-        "download. Run 'garmin activity 101' to see it.\n",
+        "download. Run 'garmin activity view 101' to see it.\n",
     )
     assert client.calls == [("get_activity", ("101",), {})]
     assert not path.exists()
@@ -269,7 +269,7 @@ def test_activity_download_unknown_id_exits_1(
     assert result == (
         1,
         "",
-        "garmin: No activity with ID 999. Run 'garmin activities' to list recent "
+        "garmin: No activity with ID 999. Run 'garmin activity list' to list recent "
         "IDs.\n",
     )
     assert client.calls == [("get_activity", ("999",), {})]
@@ -334,7 +334,7 @@ def test_activity_download_other_garmin_errors_keep_their_message(
     [
         (
             ["abc", "--output", "run.fit"],
-            "Invalid activity ID 'abc'. Run 'garmin activities' to list IDs.",
+            "Invalid activity ID 'abc'. Run 'garmin activity list' to list IDs.",
         ),
         (
             ["101", "--format", "zip", "--output", "run.fit"],

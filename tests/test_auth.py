@@ -55,7 +55,8 @@ def test_connect_without_tokens_says_to_log_in(
         auth.connect()
 
     assert str(error.value) == (
-        "Not logged in: no valid saved login in ~/.garminconnect. Run 'garmin login'."
+        "Not logged in: no valid saved login in ~/.garminconnect. Run 'garmin auth "
+        "login'."
     )
 
 
@@ -81,7 +82,7 @@ def test_connect_without_tokens_names_garmintokens(
 
     assert str(error.value) == (
         "Not logged in: no valid saved login in the token store in GARMINTOKENS. "
-        "Run 'garmin login'."
+        "Run 'garmin auth login'."
     )
 
 
@@ -164,7 +165,7 @@ def test_login_saves_tokens(
     calls = fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch)
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert code == 0
     assert calls == [
@@ -195,7 +196,7 @@ def test_login_saves_tokens_to_garmintokens(
     fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch)
 
-    assert main(["login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=no_connect) == 0
     assert clients[0].store_was_empty
     assert clients[0].client.saved == ["/tokens"]
     assert json.loads(capsys.readouterr().out) == {
@@ -217,7 +218,7 @@ def test_login_prompts_for_mfa_code(
 
     monkeypatch.setattr("builtins.input", answer)
 
-    assert main(["login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=no_connect) == 0
     assert prompts == ["MFA code: "]
     assert clients[0].mfa_code == "123456"
 
@@ -232,7 +233,7 @@ def test_login_keeps_trailing_password_characters(
     fake_keychain(monkeypatch, stdout=password + "\n")
     clients = fake_garmin(monkeypatch)
 
-    assert main(["login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=no_connect) == 0
     assert clients[0].password == password
 
 
@@ -250,7 +251,7 @@ def test_login_without_email_names_the_variable(
     monkeypatch.delenv("GARMIN_EMAIL", raising=False)
     calls = fake_keychain(monkeypatch)
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
@@ -268,7 +269,7 @@ def test_login_without_keychain_entry(
     fake_keychain(monkeypatch, returncode=44, stdout="")
     clients = fake_garmin(monkeypatch)
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
@@ -291,12 +292,12 @@ def test_login_without_security_tool(
 
     monkeypatch.setattr(subprocess, "run", run)
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
         code,
-        "'garmin login' reads the password from the macOS Keychain, which is not "
+        "'garmin auth login' reads the password from the macOS Keychain, which is not "
         "available here. Log in on a Mac and copy ~/.garminconnect to this machine, "
         "or set GARMINTOKENS to a copied token folder.",
     )
@@ -314,14 +315,14 @@ def test_login_without_security_tool_names_garmintokens(
 
     monkeypatch.setattr(subprocess, "run", run)
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
         code,
-        "'garmin login' reads the password from the macOS Keychain, which is not "
-        "available here. Copy a token folder from a Mac that ran 'garmin login' and "
-        "point GARMINTOKENS at it.",
+        "'garmin auth login' reads the password from the macOS Keychain, which is not "
+        "available here. Copy a token folder from a Mac that ran 'garmin auth login' "
+        "and point GARMINTOKENS at it.",
     )
 
 
@@ -348,13 +349,13 @@ def test_login_rejected_credentials(
         monkeypatch, GarminConnectAuthenticationError("401 fake-pass")
     )
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
         code,
         "Garmin rejected the login for runner@example.com. Check the Keychain "
-        "password for service 'garmin' and run 'garmin login' again.",
+        "password for service 'garmin' and run 'garmin auth login' again.",
     )
     assert clients[0].client.saved == []
 
@@ -368,14 +369,14 @@ def test_login_with_token_json_in_garmintokens(
     fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch)
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
         code,
-        "GARMINTOKENS holds the token JSON itself, so 'garmin login' has no folder "
-        "to save the new login to. Set GARMINTOKENS to a token folder path, or "
-        "unset it, and run 'garmin login' again.",
+        "GARMINTOKENS holds the token JSON itself, so 'garmin auth login' has no "
+        "folder to save the new login to. Set GARMINTOKENS to a token folder path, "
+        "or unset it, and run 'garmin auth login' again.",
     )
     assert clients == []
 
@@ -387,13 +388,13 @@ def test_login_rate_limited(
     fake_keychain(monkeypatch)
     failing_garmin(monkeypatch, GarminConnectTooManyRequestsError("429"))
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
         code,
         "Garmin is rate-limiting logins from this machine. Wait about an hour, "
-        "then run 'garmin login' again.",
+        "then run 'garmin auth login' again.",
     )
 
 
@@ -404,7 +405,7 @@ def test_login_connection_error_passes_through(
     fake_keychain(monkeypatch)
     failing_garmin(monkeypatch, GarminConnectConnectionError("Login failed: timeout"))
 
-    code = main(["login"], connect=no_connect)
+    code = main(["auth", "login"], connect=no_connect)
 
     assert_login_error(
         capsys,
@@ -422,7 +423,7 @@ def mfa_answer(monkeypatch: pytest.MonkeyPatch, answer: Callable[[str], str]) ->
 
 
 NO_MFA_CODE = (
-    "No MFA code entered. Run 'garmin login' in a terminal and type the code from "
+    "No MFA code entered. Run 'garmin auth login' in a terminal and type the code from "
     "your Garmin app or email."
 )
 
@@ -435,7 +436,7 @@ def test_login_mfa_end_of_input(
 
     mfa_answer(monkeypatch, end_of_input)
 
-    assert_login_error(capsys, main(["login"], connect=no_connect), NO_MFA_CODE)
+    assert_login_error(capsys, main(["auth", "login"], connect=no_connect), NO_MFA_CODE)
 
 
 def test_login_mfa_empty_code(
@@ -443,7 +444,7 @@ def test_login_mfa_empty_code(
 ) -> None:
     mfa_answer(monkeypatch, lambda prompt: "")
 
-    assert_login_error(capsys, main(["login"], connect=no_connect), NO_MFA_CODE)
+    assert_login_error(capsys, main(["auth", "login"], connect=no_connect), NO_MFA_CODE)
 
 
 def library_with_fake_io(
@@ -493,7 +494,7 @@ def test_login_replaces_another_accounts_saved_session(
 ) -> None:
     credential_logins = library_with_fake_io(tmp_path, monkeypatch)
 
-    assert main(["login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=no_connect) == 0
 
     assert credential_logins == ["requested@example.invalid"]
     assert saved_token(tmp_path) == "fake-token-requested@example.invalid"
@@ -507,7 +508,7 @@ def test_rejected_login_keeps_the_saved_session(
 ) -> None:
     credential_logins = library_with_fake_io(tmp_path, monkeypatch, rejected=True)
 
-    assert main(["login"], connect=no_connect) == 1
+    assert main(["auth", "login"], connect=no_connect) == 1
 
     assert credential_logins == ["requested@example.invalid"]
     assert saved_token(tmp_path) == "fake-token-cached@example.invalid"

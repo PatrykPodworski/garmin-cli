@@ -46,7 +46,7 @@ def test_weight_records_per_weigh_in(capsys: pytest.CaptureFixture[str]) -> None
     client = FakeClient(get_weigh_ins=WEIGH_INS)
 
     records = run_health(
-        client, capsys, "weight", "--from", "2026-07-01", "--to", "2026-07-05"
+        client, capsys, "weight", "list", "--from", "2026-07-01", "--to", "2026-07-05"
     )
 
     assert client.calls == [("get_weigh_ins", ("2026-07-01", "2026-07-05"), {})]
@@ -76,7 +76,7 @@ def test_weight_records_per_weigh_in(capsys: pytest.CaptureFixture[str]) -> None
 def test_weight_empty_range(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_weigh_ins={"dailyWeightSummaries": []})
 
-    assert run_health(client, capsys, "weight", "--from", "2026-07-01") == []
+    assert run_health(client, capsys, "weight", "list", "--from", "2026-07-01") == []
     assert client.calls == [
         ("get_weigh_ins", ("2026-07-01", date.today().isoformat()), {})
     ]
@@ -97,7 +97,7 @@ def test_missing_lists_are_empty(
     response: dict[str, Any],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert run_health(FakeClient(**{method: response}), capsys, command) == []
+    assert run_health(FakeClient(**{method: response}), capsys, command, "list") == []
 
 
 BLOOD_PRESSURE = {
@@ -128,7 +128,7 @@ def test_bp_records_per_reading(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_blood_pressure=BLOOD_PRESSURE)
 
     records = run_health(
-        client, capsys, "bp", "--from", "2026-07-01", "--to", "2026-07-05"
+        client, capsys, "bp", "list", "--from", "2026-07-01", "--to", "2026-07-05"
     )
 
     assert client.calls == [("get_blood_pressure", ("2026-07-01", "2026-07-05"), {})]
@@ -158,7 +158,7 @@ def test_bp_records_per_reading(capsys: pytest.CaptureFixture[str]) -> None:
 def test_bp_empty_range(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_blood_pressure={"measurementSummaries": []})
 
-    assert run_health(client, capsys, "bp") == []
+    assert run_health(client, capsys, "bp", "list") == []
     today = date.today().isoformat()
     assert client.calls == [("get_blood_pressure", (today, today), {})]
 
@@ -175,7 +175,7 @@ def test_raw_prints_full_response(
 ) -> None:
     client = FakeClient(**{method: response})
 
-    assert run_health(client, capsys, command, "--raw") == response
+    assert run_health(client, capsys, command, "list", "--raw") == response
 
 
 @pytest.mark.parametrize("command", ["weight", "bp"])
@@ -202,7 +202,7 @@ def test_range_to_before_from_exits_2(
         raise AssertionError("connected")
 
     with pytest.raises(SystemExit) as exit:
-        main([command, *argv], connect=connect)
+        main([command, "list", *argv], connect=connect)
 
     assert exit.value.code == 2
     assert capsys.readouterr() == (

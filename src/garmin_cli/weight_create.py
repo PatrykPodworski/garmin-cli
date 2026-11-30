@@ -34,7 +34,7 @@ def local_time(value: str) -> str:
         ) from None
 
 
-def add_weight(args: argparse.Namespace, connect: Connect) -> Any:
+def create_weight(args: argparse.Namespace, connect: Connect) -> Any:
     at = args.at or datetime.now().replace(second=0, microsecond=0).isoformat()
     created = connect().add_weigh_in(args.weight, args.unit, at)
     print(
@@ -50,15 +50,15 @@ def add_weight(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    add_parser = commands.add_parser("add", help="log a weigh-in")
-    add_parser.add_argument("weight", type=positive_weight, help="e.g. 82.4")
-    add_parser.add_argument(
+    create_parser = commands.add_parser("create", help="log a weigh-in")
+    create_parser.add_argument("weight", type=positive_weight, help="e.g. 82.4")
+    create_parser.add_argument(
         "--at",
         type=local_time,
         metavar="'YYYY-MM-DD HH:MM'",
         help="local time of the weigh-in (default: now)",
     )
-    add_parser.add_argument(
+    create_parser.add_argument(
         "--unit", type=weight_unit, default="kg", help="kg or lbs (default: kg)"
     )
-    add_parser.set_defaults(run=add_weight)
+    create_parser.set_defaults(run=create_weight)

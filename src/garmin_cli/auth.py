@@ -36,7 +36,7 @@ def holds_token_json(value: str) -> bool:
 def not_logged_in() -> GarminCliError:
     return GarminCliError(
         f"Not logged in: no valid saved login in {tokenstore_name()}.",
-        "Run 'garmin login'.",
+        "Run 'garmin auth login'.",
     )
 
 
@@ -59,7 +59,7 @@ def ask_mfa_code() -> str:
     if not code:
         raise GarminCliError(
             "No MFA code entered.",
-            "Run 'garmin login' in a terminal and type the code from your Garmin "
+            "Run 'garmin auth login' in a terminal and type the code from your Garmin "
             "app or email.",
         )
     return code
@@ -81,9 +81,9 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
         )
     except FileNotFoundError:
         raise GarminCliError(
-            "'garmin login' reads the password from the macOS Keychain, which is "
+            "'garmin auth login' reads the password from the macOS Keychain, which is "
             "not available here.",
-            "Copy a token folder from a Mac that ran 'garmin login' and point "
+            "Copy a token folder from a Mac that ran 'garmin auth login' and point "
             "GARMINTOKENS at it."
             if "GARMINTOKENS" in os.environ
             else f"Log in on a Mac and copy {tokenstore()} to this machine, or set "
@@ -96,10 +96,10 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
         )
     if holds_token_json(path):
         raise GarminCliError(
-            "GARMINTOKENS holds the token JSON itself, so 'garmin login' has no "
+            "GARMINTOKENS holds the token JSON itself, so 'garmin auth login' has no "
             "folder to save the new login to.",
             "Set GARMINTOKENS to a token folder path, or unset it, and run "
-            "'garmin login' again.",
+            "'garmin auth login' again.",
         )
     password = keychain.stdout.rstrip("\n")
     client = Garmin(email, password, prompt_mfa=ask_mfa_code)
@@ -114,12 +114,12 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
         raise GarminCliError(
             f"Garmin rejected the login for {email}.",
             "Check the Keychain password for service 'garmin' and run "
-            "'garmin login' again.",
+            "'garmin auth login' again.",
         ) from None
     except GarminConnectTooManyRequestsError:
         raise GarminCliError(
             "Garmin is rate-limiting logins from this machine.",
-            "Wait about an hour, then run 'garmin login' again.",
+            "Wait about an hour, then run 'garmin auth login' again.",
         ) from None
     except GarminConnectConnectionError as error:
         # garminconnect wraps what prompt_mfa raises in a connection error, but
@@ -132,8 +132,8 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
     return {"tokenstore": tokenstore_name()}
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    login_parser = subparsers.add_parser(
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    login_parser = commands.add_parser(
         "login",
         help="log in as GARMIN_EMAIL with the Keychain password, save tokens",
     )

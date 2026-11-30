@@ -83,7 +83,7 @@ def run(
 
 
 def add(file: str) -> list[str]:
-    return ["activity", "add", "--file", file]
+    return ["activity", "create", "--file", file]
 
 
 @pytest.mark.parametrize(
@@ -97,7 +97,7 @@ def add(file: str) -> list[str]:
         (FIT, "track", "track.fit"),
     ],
 )
-def test_activity_add_file_uploads_and_prints_the_activity(
+def test_activity_create_file_uploads_and_prints_the_activity(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     sleeps: list[float],
@@ -121,7 +121,7 @@ def test_activity_add_file_uploads_and_prints_the_activity(
     assert sleeps == []
 
 
-def test_activity_add_file_read_back_error_still_confirms(
+def test_activity_create_file_read_back_error_still_confirms(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     client = upload_client()
@@ -137,7 +137,7 @@ def test_activity_add_file_read_back_error_still_confirms(
     )
 
 
-def test_activity_add_file_reads_stdin(
+def test_activity_create_file_reads_stdin(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(GPX)))
@@ -157,7 +157,7 @@ def test_activity_add_file_reads_stdin(
     )
 
 
-def test_activity_add_file_polls_until_garmin_creates_the_activity(
+def test_activity_create_file_polls_until_garmin_creates_the_activity(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -179,7 +179,7 @@ def test_activity_add_file_polls_until_garmin_creates_the_activity(
     assert waited == [1]
 
 
-def test_activity_add_file_still_processing_after_30_polls(
+def test_activity_create_file_still_processing_after_30_polls(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, sleeps: list[float]
 ) -> None:
     client = upload_client(request=answer(202))
@@ -190,7 +190,7 @@ def test_activity_add_file_still_processing_after_30_polls(
     assert (code, json.loads(out)) == (0, {"upload_id": 555, "file": "run.gpx"})
     assert err == (
         f"garmin: Uploaded '{path}'; Garmin is still processing it. "
-        "Run 'garmin activities' in a minute to find it.\n"
+        "Run 'garmin activity list' in a minute to find it.\n"
     )
     assert [call[0] for call in client.calls] == ["post"] + ["request"] * 30
     assert sleeps == [1] * 29
@@ -224,7 +224,7 @@ def test_activity_add_file_still_processing_after_30_polls(
         ),
     ],
 )
-def test_activity_add_file_rejected_exits_1(
+def test_activity_create_file_rejected_exits_1(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     post: Any,
@@ -248,7 +248,7 @@ def conflict(status: int, body: Any) -> GarminConnectConnectionError:
     return error
 
 
-def test_activity_add_file_duplicate_names_the_activity(
+def test_activity_create_file_duplicate_names_the_activity(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     failure = {
@@ -263,13 +263,13 @@ def test_activity_add_file_duplicate_names_the_activity(
         1,
         "",
         f"garmin: '{path}' is already on Garmin Connect as activity 202. "
-        "Run 'garmin activity 202' to see it.\n",
+        "Run 'garmin activity view 202' to see it.\n",
     )
     assert [call[0] for call in client.calls] == ["post"]
 
 
 @pytest.mark.parametrize("body", [result(failures=[{"messages": []}]), result()])
-def test_activity_add_file_duplicate_without_id(
+def test_activity_create_file_duplicate_without_id(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     body: dict[str, Any],
@@ -281,7 +281,7 @@ def test_activity_add_file_duplicate_without_id(
         1,
         "",
         "garmin: stdin is already on Garmin Connect. "
-        "Run 'garmin activities' to find it.\n",
+        "Run 'garmin activity list' to find it.\n",
     )
 
 
@@ -289,7 +289,7 @@ def test_activity_add_file_duplicate_without_id(
     "error",
     [conflict(400, result()), GarminConnectConnectionError("API Error 400")],
 )
-def test_activity_add_file_other_garmin_error_exits_1(
+def test_activity_create_file_other_garmin_error_exits_1(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     error: GarminConnectConnectionError,
@@ -308,7 +308,7 @@ def test_activity_add_file_other_garmin_error_exits_1(
     "data",
     [b"hello", b"", b"<kml/>", b"\x0e\x10\x00\x00\x10\x00\x00\x00.FTI\x00\x00"],
 )
-def test_activity_add_file_unknown_content_exits_2(
+def test_activity_create_file_unknown_content_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, data: bytes
 ) -> None:
     client = upload_client()
@@ -322,7 +322,7 @@ def test_activity_add_file_unknown_content_exits_2(
     assert client.calls == []
 
 
-def test_activity_add_file_unknown_stdin_exits_2(
+def test_activity_create_file_unknown_stdin_exits_2(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(b"hello")))
@@ -338,7 +338,7 @@ def test_activity_add_file_unknown_stdin_exits_2(
     ("name", "reason"),
     [("missing.fit", "No such file or directory"), ("", "Is a directory")],
 )
-def test_activity_add_file_unreadable_exits_2(
+def test_activity_create_file_unreadable_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, name: str, reason: str
 ) -> None:
     client = upload_client()
@@ -365,7 +365,7 @@ def test_activity_add_file_unreadable_exits_2(
         ["--tz", "Europe/Warsaw"],
     ],
 )
-def test_activity_add_file_with_a_manual_option_exits_2(
+def test_activity_create_file_with_a_manual_option_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, option: list[str]
 ) -> None:
     client = upload_client()
@@ -374,12 +374,12 @@ def test_activity_add_file_with_a_manual_option_exits_2(
         2,
         "",
         f"garmin: Give either --file or {option[0]}, not both. "
-        "Run 'garmin activity add --help'.\n",
+        "Run 'garmin activity create --help'.\n",
     )
     assert client.calls == []
 
 
-def test_activity_add_file_names_the_first_manual_option(
+def test_activity_create_file_names_the_first_manual_option(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     argv = [*add(write(tmp_path)), "--tz", "Europe/Warsaw", "--duration", "45"]
@@ -388,5 +388,5 @@ def test_activity_add_file_names_the_first_manual_option(
 
     assert err == (
         "garmin: Give either --file or --duration, not both. "
-        "Run 'garmin activity add --help'.\n"
+        "Run 'garmin activity create --help'.\n"
     )

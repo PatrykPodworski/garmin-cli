@@ -30,12 +30,12 @@ def stats(args: argparse.Namespace, connect: Connect) -> Any:
     }
 
 
-def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    stats_parser = subparsers.add_parser(
-        "stats", help="daily summary: calories, resting HR, body battery, stress"
+def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    view_parser = commands.add_parser(
+        "view", help="one day's calories, resting HR, body battery and stress"
     )
-    add_date_argument(stats_parser)
-    stats_parser.add_argument(
+    add_date_argument(view_parser)
+    view_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    stats_parser.set_defaults(run=stats)
+    view_parser.set_defaults(run=stats)

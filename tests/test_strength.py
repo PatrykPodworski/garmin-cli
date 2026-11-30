@@ -214,7 +214,7 @@ def test_strength_file_becomes_a_garmin_strength_workout(
     path = write(tmp_path, PLAN)
 
     code, out, err = run(
-        ["workout", "add", "--strength", "--file", path], client, capsys
+        ["workout", "create", "--strength", "--file", path], client, capsys
     )
 
     assert (code, json.loads(out), err) == (
@@ -236,7 +236,7 @@ def test_strength_add_prints_the_duration_garmin_stored(
     client = FakeClient(upload_workout={**CREATED, "estimatedDurationInSecs": 900})
 
     _, out, _ = run(
-        ["workout", "add", "--strength", "--file", write(tmp_path, PLAN)],
+        ["workout", "create", "--strength", "--file", write(tmp_path, PLAN)],
         client,
         capsys,
     )
@@ -255,7 +255,7 @@ def test_strength_estimate_without_reps_or_time_is_0(
     }
 
     _, out, _ = run(
-        ["workout", "add", "--strength", "--file", write(tmp_path, plan)],
+        ["workout", "create", "--strength", "--file", write(tmp_path, plan)],
         client,
         capsys,
     )
@@ -271,7 +271,7 @@ def test_minimal_strength_file_ends_steps_on_the_lap_button(
     plan = {"name": "Pull", "blocks": [{"sets": 1, "steps": [{"exercise": "Pull-up"}]}]}
 
     code, _, _ = run(
-        ["workout", "add", "--strength", "--file", write(tmp_path, plan)],
+        ["workout", "create", "--strength", "--file", write(tmp_path, plan)],
         client,
         capsys,
     )
@@ -338,7 +338,7 @@ def test_exercise_names_match_ignoring_case_and_punctuation(
     plan = {"name": "A", "blocks": [{"sets": 1, "steps": [{"exercise": name}]}]}
 
     run(
-        ["workout", "add", "--strength", "--file", write(tmp_path, plan)],
+        ["workout", "create", "--strength", "--file", write(tmp_path, plan)],
         client,
         capsys,
     )
@@ -363,7 +363,7 @@ def test_limits_are_inclusive(
     }
 
     code, _, _ = run(
-        ["workout", "add", "--strength", "--file", write(tmp_path, plan)],
+        ["workout", "create", "--strength", "--file", write(tmp_path, plan)],
         client,
         capsys,
     )
@@ -389,7 +389,7 @@ def test_strength_workout_can_be_scheduled(
     code, out, err = run(
         [
             "workout",
-            "add",
+            "create",
             "--strength",
             "--file",
             write(tmp_path, PLAN),
@@ -598,7 +598,7 @@ def test_invalid_strength_file_exits_2_before_login(
     path = write(tmp_path, plan)
 
     code, out, err = run(
-        ["workout", "add", "--strength", "--file", path], client, capsys
+        ["workout", "create", "--strength", "--file", path], client, capsys
     )
 
     assert (code, out, err) == (
@@ -615,7 +615,7 @@ def test_warmup_is_checked_before_the_blocks(
     path = write(tmp_path, {"name": "A", "warmup": {"time_s": 0}})
 
     code, _, err = run(
-        ["workout", "add", "--strength", "--file", path], FakeClient(), capsys
+        ["workout", "create", "--strength", "--file", path], FakeClient(), capsys
     )
 
     assert (code, err) == (
@@ -631,7 +631,7 @@ def test_strength_file_from_stdin(
     monkeypatch.setattr("sys.stdin", __import__("io").StringIO('{"name": "A"}'))
 
     code, out, err = run(
-        ["workout", "add", "--strength", "--file", "-"], client, capsys
+        ["workout", "create", "--strength", "--file", "-"], client, capsys
     )
 
     assert (code, out, err) == (

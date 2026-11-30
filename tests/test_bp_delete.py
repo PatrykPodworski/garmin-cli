@@ -118,7 +118,7 @@ def test_bp_delete_unknown_id_exits_1(
         1,
         "",
         "garmin: No blood pressure reading with ID 999 on 2026-07-05. Run 'garmin bp "
-        "--from 2026-07-05 --to 2026-07-05' to list its IDs.\n",
+        "list --from 2026-07-05 --to 2026-07-05' to list its IDs.\n",
     )
     assert client.calls == [("get_blood_pressure", ("2026-07-05", "2026-07-05"), {})]
 
@@ -134,7 +134,7 @@ def test_bp_delete_invalid_id_exits_2(
     assert result == (
         2,
         "",
-        f"garmin: Invalid reading ID '{value}'. Run 'garmin bp --from DATE "
+        f"garmin: Invalid reading ID '{value}'. Run 'garmin bp list --from DATE "
         "--to DATE' to list IDs.\n",
     )
     assert client.calls == []
@@ -176,7 +176,8 @@ def test_bp_delete_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) -> Non
     assert result == (
         2,
         "",
-        "garmin: Missing bp ID. Run 'garmin bp --from DATE --to DATE' to list IDs, "
+        "garmin: Missing bp ID. Run 'garmin bp list --from DATE --to DATE' to list "
+        "IDs, "
         "then 'garmin bp delete <id>'.\n",
     )
     assert client.calls == []
@@ -203,8 +204,8 @@ def test_bp_unknown_command_lists_commands(capsys: pytest.CaptureFixture[str]) -
     assert result == (
         2,
         "",
-        "garmin: Unknown command '120'. Run 'garmin bp <command>', one of: create, "
-        "delete.\n",
+        "garmin: Unknown command '120'. Run 'garmin bp <command>', one of: list, "
+        "create, delete.\n",
     )
     assert client.calls == []
 
