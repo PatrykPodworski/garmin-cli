@@ -16,7 +16,7 @@ from garminconnect import (
 )
 
 from garmin_cli.client import Connect, GarminClient
-from garmin_cli.dates import add_range_arguments
+from garmin_cli.dates import add_range_arguments, check_range
 from garmin_cli.errors import ISSUES, GarminCliError, client_error
 from garmin_cli.output import NO_STDOUT
 
@@ -119,6 +119,7 @@ def summarize(raw: dict[str, Any], type_key: str | None) -> dict[str, Any]:
 
 
 def activities(args: argparse.Namespace, connect: Connect) -> Any:
+    check_range(args.start, args.end, args.parser.fail)
     client = connect()
     if args.start or args.end:
         # Garmin needs a start date; 2000-01-01 predates any Garmin Connect upload.
@@ -260,7 +261,7 @@ def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") 
     activities_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"
     )
-    activities_parser.set_defaults(run=activities)
+    activities_parser.set_defaults(run=activities, parser=activities_parser)
     activity_parser = subparsers.add_parser(
         "activity",
         help="one activity with laps and HR zones",

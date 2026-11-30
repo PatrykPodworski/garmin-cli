@@ -24,7 +24,9 @@ Leave the token folder (`~/.garminconnect` or `$GARMINTOKENS`) unread.
 
 ## Commands
 
-Every date takes `today`, `yesterday`, `tomorrow` or `YYYY-MM-DD`.
+Every date takes `today`, `yesterday`, `tomorrow` or `YYYY-MM-DD`. A `--to` before
+`--from` exits 2; `weight` and `bp` default `--from` to today, so give `--from` with a
+past `--to`.
 
 ```sh
 garmin stats [DATE]                    # calories, resting HR, body battery, stress (default today)

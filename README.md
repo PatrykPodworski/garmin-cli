@@ -211,7 +211,9 @@ garmin weight --from 2026-07-01 --to 2026-07-05
 
 One record per weigh-in, with local time. `id` is the ID `weight delete` takes.
 A scale that does not measure body
-composition leaves those fields `null`. A range with no weigh-ins prints `[]`.
+composition leaves those fields `null`. A range with no weigh-ins prints `[]`. Both
+`--from` and `--to` default to today, so a `--to` before `--from`, or a `--to` alone
+in the past, exits with status 2.
 
 `weight add` logs a manual weigh-in and prints what it logged:
 `{"date": "2026-07-05", "time": "07:30:00", "weight": 82.4, "unit": "kg"}`.
@@ -261,7 +263,8 @@ garmin bp --from yesterday  # --to defaults to today
 ```
 
 One record per reading, with local time. `id` is the ID `bp delete` takes. A range
-with no readings prints `[]`.
+with no readings prints `[]`. As with `weight`, a `--to` before `--from` exits with
+status 2.
 
 `bp create` logs a manual reading. It takes systolic and diastolic pressure in mmHg,
 whole numbers from 70 to 260 and from 40 to 150. `--pulse` is optional, from 20 to 250.
@@ -322,7 +325,8 @@ garmin activities --from 2026-07-01 --to 2026-07-05
 ```
 
 Activities come newest first. `--type` takes a Garmin activity type such as
-`running`, `cycling` or `swimming`. `--limit` caps the count (default 20).
+`running`, `cycling` or `swimming`. `--limit` caps the count (default 20). A `--to`
+before `--from` exits with status 2.
 Running activities get `avg_pace_s_per_km`; other types get `avg_speed_kmh`. A key
 Garmin has no value for is left out.
 

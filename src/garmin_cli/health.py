@@ -3,7 +3,7 @@ from datetime import date
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.dates import add_range_arguments, wall_clock
+from garmin_cli.dates import add_range_arguments, check_range, wall_clock
 
 
 def kilograms(grams: float | None) -> float | None:
@@ -11,6 +11,7 @@ def kilograms(grams: float | None) -> float | None:
 
 
 def weight(args: argparse.Namespace, connect: Connect) -> Any:
+    check_range(args.start, args.end, args.parser.fail)
     data = connect().get_weigh_ins(args.start.isoformat(), args.end.isoformat())
     if args.raw:
         return data
@@ -45,6 +46,7 @@ def bp_record(reading: dict[str, Any]) -> dict[str, Any]:
 
 
 def blood_pressure(args: argparse.Namespace, connect: Connect) -> Any:
+    check_range(args.start, args.end, args.parser.fail)
     data = connect().get_blood_pressure(args.start.isoformat(), args.end.isoformat())
     if args.raw:
         return data
@@ -69,7 +71,7 @@ def register(
         parser.add_argument(
             "--raw", action="store_true", help="print the full Garmin response"
         )
-        parser.set_defaults(run=run)
+        parser.set_defaults(run=run, parser=parser)
     # Optional, so `garmin weight --from …` and `garmin bp --from …` list records.
     return (
         weight_parser.add_subparsers(dest="subcommand", metavar="{add,delete}"),
