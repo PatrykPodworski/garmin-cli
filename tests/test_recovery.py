@@ -98,7 +98,7 @@ TRAINING_STATUS = {
     },
 }
 NULL_TRAINING_STATUS = {
-    **{key: None for key in TRAINING_STATUS},
+    **dict.fromkeys(TRAINING_STATUS),
     "monthly_load": {
         name: {"load": None, "target_min": None, "target_max": None}
         for name in ("aerobic_low", "aerobic_high", "anaerobic")
@@ -208,7 +208,7 @@ def test_recovery_missing_fields_are_null(capsys: pytest.CaptureFixture[str]) ->
             "factors": {name: {"pct": None, "feedback": None} for name in FACTORS},
         },
         "training_status": NULL_TRAINING_STATUS,
-        "hrv": {key: None for key in HRV_STATUS},
+        "hrv": dict.fromkeys(HRV_STATUS),
     }
 
 

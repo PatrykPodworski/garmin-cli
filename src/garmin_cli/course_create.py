@@ -78,8 +78,10 @@ def read_gpx(args: argparse.Namespace) -> bytes:
             f"Cannot read {source} ({error.strerror}). Pass a GPX file, or '-' for "
             "stdin."
         )
+    # Python's expat 2.4.1+ rejects entity-expansion bombs and ElementTree never
+    # loads external entities, so defusedxml would add nothing here.
     try:
-        root = ElementTree.fromstring(data)
+        root = ElementTree.fromstring(data)  # noqa: S314
     except ElementTree.ParseError as error:
         fail(f"Invalid XML in {source}: {error}. Pass a GPX file.")
     if (name := local_name(root.tag)) != "gpx":

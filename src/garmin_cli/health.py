@@ -15,21 +15,19 @@ def weight(args: argparse.Namespace, connect: Connect) -> Any:
     data = connect().get_weigh_ins(args.start.isoformat(), args.end.isoformat())
     if args.raw:
         return data
-    records = []
-    for day in data.get("dailyWeightSummaries", []):
-        for metric in day.get("allWeightMetrics", []):
-            records.append(
-                {
-                    "id": metric.get("samplePk"),
-                    "date": metric["calendarDate"],
-                    "time": wall_clock(metric["date"]).strftime("%H:%M:%S"),
-                    "weight_kg": kilograms(metric.get("weight")),
-                    "body_fat_pct": metric.get("bodyFat"),
-                    "muscle_mass_kg": kilograms(metric.get("muscleMass")),
-                    "body_water_pct": metric.get("bodyWater"),
-                }
-            )
-    return records
+    return [
+        {
+            "id": metric.get("samplePk"),
+            "date": metric["calendarDate"],
+            "time": wall_clock(metric["date"]).strftime("%H:%M:%S"),
+            "weight_kg": kilograms(metric.get("weight")),
+            "body_fat_pct": metric.get("bodyFat"),
+            "muscle_mass_kg": kilograms(metric.get("muscleMass")),
+            "body_water_pct": metric.get("bodyWater"),
+        }
+        for day in data.get("dailyWeightSummaries", [])
+        for metric in day.get("allWeightMetrics", [])
+    ]
 
 
 def bp_record(reading: dict[str, Any]) -> dict[str, Any]:

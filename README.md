@@ -1137,8 +1137,10 @@ uv run mypy
 uv run pytest
 uv run ruff check
 uv run ruff format --check
+uv run typos
 uv run vulture
 uv run deptry src
+uv run zizmor .github
 ```
 
 Test and fixture rules are in [CLAUDE.md](CLAUDE.md).

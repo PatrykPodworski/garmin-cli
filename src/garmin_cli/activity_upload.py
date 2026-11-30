@@ -21,8 +21,10 @@ def file_format(data: bytes) -> str | None:
     # A FIT file header holds ".FIT" in bytes 8 to 11.
     if data[8:12] == b".FIT":
         return "fit"
+    # Python's expat 2.4.1+ rejects entity-expansion bombs and ElementTree never
+    # loads external entities, so defusedxml would add nothing here.
     try:
-        root = ElementTree.fromstring(data)
+        root = ElementTree.fromstring(data)  # noqa: S314
     except ElementTree.ParseError:
         return None
     return XML_FORMATS.get(local_name(root.tag))

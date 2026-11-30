@@ -152,7 +152,8 @@ def test_names_that_fit_the_limit_get_no_count(
 ) -> None:
     found = run_exercises(["--search", "calf raise"], capsys)
 
-    assert isinstance(found, list) and len(found) == 20
+    assert isinstance(found, list)
+    assert len(found) == 20
 
 
 def test_category_keeps_its_exercises_in_any_case(

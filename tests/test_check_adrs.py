@@ -16,7 +16,7 @@ def index_line(number: str, slug: str, status: str = "accepted") -> str:
 
 
 def run(folder: Path) -> tuple[int, str]:
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603
         [sys.executable, str(SCRIPT), str(folder)],
         capture_output=True,
         text=True,

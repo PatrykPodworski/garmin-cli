@@ -170,7 +170,7 @@ def test_login_saves_tokens(
     assert code == 0
     assert calls == [
         [
-            "security",
+            "/usr/bin/security",
             "find-generic-password",
             "-s",
             "garmin",
@@ -288,7 +288,7 @@ def test_login_without_security_tool(
     monkeypatch.delenv("GARMINTOKENS", raising=False)
 
     def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        raise FileNotFoundError(2, "No such file or directory", "security")
+        raise FileNotFoundError(2, "No such file or directory", "/usr/bin/security")
 
     monkeypatch.setattr(subprocess, "run", run)
 
@@ -311,7 +311,7 @@ def test_login_without_security_tool_names_garmintokens(
     monkeypatch.setenv("GARMINTOKENS", value)
 
     def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        raise FileNotFoundError(2, "No such file or directory", "security")
+        raise FileNotFoundError(2, "No such file or directory", "/usr/bin/security")
 
     monkeypatch.setattr(subprocess, "run", run)
 
