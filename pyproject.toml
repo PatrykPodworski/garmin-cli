@@ -34,11 +34,16 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "typos>=1.52.2",
     "vulture>=2.16",
+    "zizmor>=1.33.1",
 ]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "S", "PT", "C4", "PIE", "PERF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
 
 [tool.pytest.ini_options]
 addopts = "--cov --cov-branch --cov-report=term-missing"
@@ -64,3 +69,9 @@ pytest_add_cli_args = ["--no-cov"]
 pytest_add_cli_args_test_selection = ["tests/"]
 # test_check_adrs.py runs the script on the repo's ADRs.
 also_copy = ["scripts/", "docs/"]
+
+[tool.typos.default.extend-words]
+# Deliberate misspellings in the did-you-mean tests and the README's error example.
+slep = "slep"
+nigth = "nigth"
+trainig = "trainig"

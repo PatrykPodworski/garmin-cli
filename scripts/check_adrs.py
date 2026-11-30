@@ -47,9 +47,11 @@ def check(folder: Path) -> list[str]:
         sup = SUPERSEDED.match(status.group(1)) if status else None
         if sup is not None and sup.group(1) not in numbers:
             errors.append(f"{name}: {sup.group(0)}, which does not exist")
-    for name in index:
-        if name not in files:
-            errors.append(f"README.md lists {name}, which does not exist")
+    errors.extend(
+        f"README.md lists {name}, which does not exist"
+        for name in index
+        if name not in files
+    )
     return errors
 
 

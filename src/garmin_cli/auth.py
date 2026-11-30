@@ -74,8 +74,17 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
         )
     path = tokenstore()
     try:
-        keychain = subprocess.run(
-            ["security", "find-generic-password", "-s", "garmin", "-a", email, "-w"],
+        # No shell, and the email is a single argument.
+        keychain = subprocess.run(  # noqa: S603
+            [
+                "/usr/bin/security",
+                "find-generic-password",
+                "-s",
+                "garmin",
+                "-a",
+                email,
+                "-w",
+            ],
             capture_output=True,
             text=True,
         )

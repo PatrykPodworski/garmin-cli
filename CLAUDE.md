@@ -4,6 +4,8 @@ Tracker: GitHub Issues
 
 Accepted decisions: `docs/adr/README.md`; read the ADRs whose title touches your work.
 
+Synced with python-template at 2ace352.
+
 This repository is public. Never commit real Garmin data.
 
 - Test fixtures and examples copied from real Garmin responses must be anonymized
@@ -116,8 +118,10 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request and push to `ma
 - `uv run pytest`
 - `uv run ruff check`
 - `uv run ruff format --check`
+- `uv run typos`
 - `uv run vulture`
 - `uv run deptry src`
+- `uv run zizmor .github`
 - `uv run python scripts/check_adrs.py`
 
 ## Mutation testing
