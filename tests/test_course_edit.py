@@ -67,6 +67,18 @@ def test_course_edit_fetches_the_course_when_garmin_answers_empty(
     ]
 
 
+def test_course_edit_names_the_course_garmin_stored(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = edit_client(saved={**COURSE, "courseName": "Hill Repeats (2)"})
+
+    code, _, err = run(
+        ["course", "edit", "111", "--name", "Hill Repeats"], client, capsys
+    )
+
+    assert (code, err) == (0, 'garmin: Updated course "Hill Repeats (2)" (ID 111).\n')
+
+
 def test_course_edit_read_back_error_names_the_course_sent(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
