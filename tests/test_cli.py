@@ -10,7 +10,7 @@ from typing import cast
 
 import pytest
 import requests
-from conftest import FakeClient, run_json
+from conftest import FakeClient, run, run_json
 from garminconnect import (
     GarminConnectAuthenticationError,
     GarminConnectConnectionError,
@@ -249,18 +249,88 @@ CONFLICT = (
             "Option '--limit=3' goes after the command. "
             "Run 'garmin activity list --limit=3'.",
         ),
+        (
+            ["login"],
+            f"Unknown command 'login'. Run 'garmin <command>', one of: {COMMANDS}.",
+        ),
+        (["activities"], "Unknown command 'activities'. Did you mean 'activity'?"),
+        (
+            ["activity", "123"],
+            "Unknown command '123'. Run 'garmin activity "
+            "<command>', one of: list, view, download, create, delete.",
+        ),
+        (
+            ["activity", "add", "--type", "running"],
+            "Unknown command 'add'. Run 'garmin activity <command>', one of: list, "
+            "view, download, create, delete.",
+        ),
+        (["workouts"], "Unknown command 'workouts'. Did you mean 'workout'?"),
+        (
+            ["workout", "123"],
+            "Unknown command '123'. Run 'garmin workout "
+            "<command>', one of: list, view, calendar, create, edit, delete, "
+            "schedule, unschedule.",
+        ),
+        (
+            ["workout", "add", "--file", "w.json"],
+            "Unknown command 'add'. Run 'garmin workout <command>', one of: list, "
+            "view, calendar, create, edit, delete, schedule, unschedule.",
+        ),
+        (
+            ["weight", "add", "82.4"],
+            "Unknown command 'add'. Run 'garmin weight "
+            "<command>', one of: list, create, delete.",
+        ),
+        (
+            ["sleep", "today"],
+            "Unknown command 'today'. Run 'garmin sleep <command>', one of: view, set.",
+        ),
+        (
+            ["stats", "today"],
+            "Unknown command 'today'. Run 'garmin stats <command>', one of: view.",
+        ),
+        (
+            ["course", "send", "1", "--device", "2"],
+            "Unknown command 'send'. Run 'garmin course <command>', one of: list, "
+            "view, create, push, delete, edit.",
+        ),
+        (
+            ["pacepro", "send", "1", "--device", "2"],
+            "Unknown command 'send'. Run 'garmin pacepro <command>', one of: list, "
+            "view, create, edit, delete, push.",
+        ),
+        (
+            ["weight"],
+            "No command given. Run 'garmin weight <command>', one of: "
+            "list, create, delete.",
+        ),
+        (
+            ["bp"],
+            "No command given. Run 'garmin bp <command>', one of: list, "
+            "create, delete.",
+        ),
+        (
+            ["weight", "--from", "2026-07-01", "--to", "2026-07-05"],
+            "Option '--from' belongs to 'garmin weight list'. Move it after 'list'.",
+        ),
+        (
+            ["course", "--raw", "view", "1"],
+            "Option '--raw' belongs to 'garmin course list'. Move it after 'list'.",
+        ),
+        (
+            ["weight", "--unit=lbs", "create", "82.4"],
+            "Option '--unit=lbs' belongs to 'garmin weight create'. "
+            "Move it after 'create'.",
+        ),
     ],
 )
 def test_argument_error_exits_2_with_one_line(
     argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(argv, connect=FakeClient)
+    client = FakeClient()
 
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == f"garmin: {message}\n"
-    assert out.out == ""
+    assert run(argv, client, capsys) == (2, "", f"garmin: {message}\n")
+    assert client.calls == []
 
 
 def test_reads_sys_argv_by_default(
@@ -883,86 +953,6 @@ def test_resolves_command_words(command: str, expected: bool) -> None:
     assert resolves(command) is expected
 
 
-@pytest.mark.parametrize(
-    ("argv", "message"),
-    [
-        (
-            ["login"],
-            f"Unknown command 'login'. Run 'garmin <command>', one of: {COMMANDS}.",
-        ),
-        (["activities"], "Unknown command 'activities'. Did you mean 'activity'?"),
-        (
-            ["activity", "123"],
-            "Unknown command '123'. Run 'garmin activity "
-            "<command>', one of: list, view, download, create, delete.",
-        ),
-        (
-            ["activity", "add", "--type", "running"],
-            "Unknown command 'add'. Run 'garmin activity <command>', one of: list, "
-            "view, download, create, delete.",
-        ),
-        (["workouts"], "Unknown command 'workouts'. Did you mean 'workout'?"),
-        (
-            ["workout", "123"],
-            "Unknown command '123'. Run 'garmin workout "
-            "<command>', one of: list, view, calendar, create, edit, delete, "
-            "schedule, unschedule.",
-        ),
-        (
-            ["workout", "add", "--file", "w.json"],
-            "Unknown command 'add'. Run 'garmin workout <command>', one of: list, "
-            "view, calendar, create, edit, delete, schedule, unschedule.",
-        ),
-        (
-            ["weight", "add", "82.4"],
-            "Unknown command 'add'. Run 'garmin weight "
-            "<command>', one of: list, create, delete.",
-        ),
-        (
-            ["sleep", "today"],
-            "Unknown command 'today'. Run 'garmin sleep <command>', one of: view, set.",
-        ),
-        (
-            ["stats", "today"],
-            "Unknown command 'today'. Run 'garmin stats <command>', one of: view.",
-        ),
-        (
-            ["course", "send", "1", "--device", "2"],
-            "Unknown command 'send'. Run 'garmin course <command>', one of: list, "
-            "view, create, push, delete, edit.",
-        ),
-        (
-            ["pacepro", "send", "1", "--device", "2"],
-            "Unknown command 'send'. Run 'garmin pacepro <command>', one of: list, "
-            "view, create, edit, delete, push.",
-        ),
-        (
-            ["weight"],
-            "No command given. Run 'garmin weight <command>', one of: "
-            "list, create, delete.",
-        ),
-        (
-            ["bp"],
-            "No command given. Run 'garmin bp <command>', one of: list, "
-            "create, delete.",
-        ),
-    ],
-)
-def test_old_command_names_exit_2(
-    argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    client = FakeClient()
-
-    with pytest.raises(SystemExit) as exit:
-        main(argv, connect=lambda: client)
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == f"garmin: {message}\n"
-    assert out.out == ""
-    assert client.calls == []
-
-
 WRITE_COMMANDS = [
     ["weight", "create", "82.4"],
     ["weight", "delete", "1", "--date", "2026-07-05"],
@@ -990,38 +980,5 @@ def test_list_option_before_a_write_verb_exits_2(
         f"garmin: Option '{option[0]}' belongs to 'garmin {noun} list'. "
         "Move it after 'list'.\n"
     )
-    assert out.out == ""
-    assert client.calls == []
-
-
-@pytest.mark.parametrize(
-    ("argv", "message"),
-    [
-        (
-            ["weight", "--from", "2026-07-01", "--to", "2026-07-05"],
-            "Option '--from' belongs to 'garmin weight list'. Move it after 'list'.",
-        ),
-        (
-            ["course", "--raw", "view", "1"],
-            "Option '--raw' belongs to 'garmin course list'. Move it after 'list'.",
-        ),
-        (
-            ["weight", "--unit=lbs", "create", "82.4"],
-            "Option '--unit=lbs' belongs to 'garmin weight create'. "
-            "Move it after 'create'.",
-        ),
-    ],
-)
-def test_option_before_its_verb_exits_2(
-    argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    client = FakeClient()
-
-    with pytest.raises(SystemExit) as exit:
-        main(argv, connect=lambda: client)
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == f"garmin: {message}\n"
     assert out.out == ""
     assert client.calls == []
