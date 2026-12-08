@@ -70,6 +70,9 @@ class CliParser(argparse.ArgumentParser):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**{**kwargs, "allow_abbrev": False})
 
+    def add_subparsers(self, **kwargs: Any) -> Any:
+        return super().add_subparsers(**{"parser_class": CommandParser, **kwargs})
+
     @property
     def subparsers(
         self,
@@ -193,6 +196,21 @@ class CliParser(argparse.ArgumentParser):
         if match := difflib.get_close_matches(arg, options):
             problem += f" Did you mean '{match[0]}'?"
         self.fail(f"{problem} {help}")
+
+
+class CommandParser(CliParser):
+    """A noun or verb parser. It also takes `--debug`, so the flag works after the
+    command; the help lists it only on `garmin --help`."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        # SUPPRESS keeps the top-level value when the flag is not given here.
+        self.add_argument(
+            "--debug",
+            action="store_true",
+            default=argparse.SUPPRESS,
+            help=argparse.SUPPRESS,
+        )
 
 
 def reason(error: BaseException) -> str:
