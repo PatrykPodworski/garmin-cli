@@ -14,6 +14,7 @@ from garmin_cli.steps import parse_steps
 
 SHOWN = {
     **SUMMARY,
+    "note": "fake description",
     "steps": [
         {"type": "warmup", "end": "time", "end_value": 600.0, "target": "no.target"},
         {

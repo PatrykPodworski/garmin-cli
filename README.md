@@ -514,6 +514,7 @@ garmin workout view 987654321
   "estimated_duration_min": 45.5,
   "created": "2026-07-05T08:00:00.0",
   "updated": "2026-07-06T09:00:00.0",
+  "note": "Keep the recoveries easy",
   "steps": [
     {"type": "warmup", "end": "time", "end_value": 600.0, "target": "no.target"},
     {
@@ -528,15 +529,15 @@ garmin workout view 987654321
 ```
 
 One workout by the `id` from `garmin workout list`. It has the same keys as a
-`workout list` item, plus `steps`. A step's `end` says when it ends (`time` in
+`workout list` item, plus `note` and `steps`. `note` is the workout note, `null` when
+the workout has none. A step's `end` says when it ends (`time` in
 seconds, `distance` in meters, `lap.button`) and `end_value` how much. `target`
 is the target type; `target_low` and `target_high` are its limits, for a pace
 target in m/s. `description` is the step note. A repeat step has `iterations` and
 its own `steps`. A strength step
 has `exercise`, the name `garmin exercise list` prints, and, when it has a weight,
 `weight` and `weight_unit` (`kilogram`). An exercise missing from garmin-cli's
-catalog shows as `CATEGORY/EXERCISE_NAME`. The workout's own note is not in the
-summary; `--raw` has it as `description`.
+catalog shows as `CATEGORY/EXERCISE_NAME`.
 
 ### workout create
 
@@ -668,7 +669,7 @@ the workout from stdin, and the input check is the same as for `workout create`.
 `--strength` rebuilds the workout from a file in the short format of
 `workout create --strength` (see "Strength workouts" above), so changing an exercise
 needs no raw JSON. The file describes the whole workout, its `note` included (the
-`description` in `garmin workout view ID --raw`), and
+`note` in `garmin workout view ID`), and
 the input check is the same as for `workout create --strength`. The target must be a
 strength workout; for any other sport the command exits 1 and changes nothing:
 `garmin: Workout 1234567890 is not a strength workout. Check the ID with 'garmin workout list', or edit it without --strength.`
