@@ -9,9 +9,10 @@ courses, and read, create, edit, delete and send PacePro plans. Scripts, agents 
 ## Install
 
 ```sh
-uv tool install git+https://github.com/PatrykPodworski/garmin-cli
+uv tool install git+https://github.com/PatrykPodworski/garmin-cli@v1.0.0
 ```
 
+The `v1.0.0` tag exists from the 1.0 release on.
 This puts `garmin` on your `PATH`. From a clone, run it with `uv run garmin` instead.
 `garmin --version` prints the installed version.
 
