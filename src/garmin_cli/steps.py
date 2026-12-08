@@ -47,12 +47,46 @@ def parse_steps(text: str) -> dict[str, Any]:
         )
     order = itertools.count(1)
     steps = [parse_item(piece, order) for piece in split(text, text.strip())]
-    return {
+    workout: dict[str, Any] = {
         "sportType": RUNNING,
         "workoutSegments": [
             {"segmentOrder": 1, "sportType": RUNNING, "workoutSteps": steps}
         ],
     }
+    # Garmin computes no estimate for a running workout sent without one (#224).
+    if (seconds := duration(steps)) is not None:
+        workout["estimatedDurationInSecs"] = round(seconds)
+    return workout
+
+
+def duration(steps: list[dict[str, Any]]) -> float | None:
+    """Seconds the steps take: a time end as given, a distance end at the middle
+    of its pace range, a repeat times its count. None when a step has no known
+    time: a lap-button end, or a distance end without a pace target."""
+    seconds = 0.0
+    for step in steps:
+        if "workoutSteps" in step:
+            took = duration(step["workoutSteps"])
+            took = None if took is None else step["numberOfIterations"] * took
+        else:
+            took = step_duration(step)
+        if took is None:
+            return None
+        seconds += took
+    return seconds
+
+
+def step_duration(step: dict[str, Any]) -> float | None:
+    end = step["endCondition"]["conditionTypeKey"]
+    if end == "time":
+        return float(step["endConditionValue"])
+    if end == "distance" and step["targetType"] == target_type(6, "pace.zone"):
+        # The limits are speeds in m/s; average the time at each.
+        meters: float = step["endConditionValue"]
+        slow: float = step["targetValueOne"]
+        fast: float = step["targetValueTwo"]
+        return (meters / slow + meters / fast) / 2
+    return None
 
 
 def split(text: str, where: str) -> list[str]:

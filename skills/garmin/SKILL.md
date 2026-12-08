@@ -225,6 +225,9 @@ garmin workout create "5 x 1 km" "warmup 10min; 5x(run 1km @4:50-5:10; recovery 
 - TARGET, optional: a pace range per km with the faster pace first (`@4:50-5:10`),
   or a heart-rate zone `@z1` to `@z5`. No other targets.
 - `Nx( … )` repeats the steps inside N times. A repeat cannot hold another repeat.
+- garmin-cli sends an estimated duration: time steps as given, distance steps at the
+  middle of their pace range. A `lap` step, or a distance step without a pace
+  target, leaves the workout without one.
 - A bad string exits 2 before login and names the bad step. Fix that step and run
   the command again.
 
@@ -290,7 +293,7 @@ change the names, counts and values. It has a 10-minute warm-up, 5 × (1 km at
 
 The command prints `{"id": …, "name": …, "estimated_duration_min": …, "scheduled": …}`
 and the stderr line `garmin: Created workout "5 x 1 km" (ID …).` For a step-string
-workout, `estimated_duration_min` is `null`: Garmin computes no estimate for it.
+workout without an estimate (see "Step string"), `estimated_duration_min` is `null`.
 
 ## Strength workout
 

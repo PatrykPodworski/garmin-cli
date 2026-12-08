@@ -579,8 +579,12 @@ stdout is
 `{"id": 1234567890, "name": "5 x 1 km", "estimated_duration_min": 55.0, "scheduled": "2026-07-06"}`
 and stderr
 `garmin: Created workout "5 x 1 km" (ID 1234567890) and scheduled it for 2026-07-06.`
-A workout made from a step string has `estimated_duration_min` `null` for now:
-Garmin does not compute an estimate for it (#224).
+For a step string, garmin-cli sends an estimated duration, because Garmin computes
+none: a time step as given, a distance step at the middle of its pace range, and a
+repeat times its count. `warmup 10min; 6x(run 400m @3:50-4:00; recovery 90s); cooldown 10min`
+is 2304 seconds, 38.4 minutes. A step that ends on the lap button, or a distance step
+with a heart-rate zone or no target, has no known time: the workout then goes without
+an estimate, and `estimated_duration_min` is `null`.
 When the scheduling fails, the workout exists without a calendar entry: the command
 exits 1 with
 `garmin: Created workout "5 x 1 km" (ID 1234567890) but did not schedule it. Schedule it in Garmin Connect; running this command again creates a second copy.`
@@ -658,7 +662,7 @@ replaces the name; the rest of the workout stays. Give one or both. `--steps` wo
 running workouts only; for any other sport the command exits 1 and changes nothing:
 `garmin: Workout 1234567890 is not a running workout. Check the ID with 'garmin workout list', or edit it with --file.`
 Garmin's duration and distance estimates for the old steps are not sent with the new
-steps.
+steps; garmin-cli sends its own duration estimate for them, as `workout create` does.
 
 `--file` replaces the whole workout with the workout in the file. Start from the
 `garmin workout view ID --raw` output and change only what you need. `--file -` reads
