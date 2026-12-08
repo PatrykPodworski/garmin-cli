@@ -22,6 +22,8 @@ the saved login is missing or expired: ask the user to run `garmin auth login` i
 own terminal, because it reads their Keychain password and may ask for an MFA code.
 Leave the token folder (`~/.garminconnect` or `$GARMINTOKENS`) unread.
 
+`garmin --version` prints the installed version; include it when you report a bug.
+
 ## Commands
 
 Every date takes `today`, `yesterday`, `tomorrow` or `YYYY-MM-DD`. A `--to` before

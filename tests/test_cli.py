@@ -1,4 +1,5 @@
 import ast
+import importlib.metadata
 import io
 import os
 import re
@@ -41,6 +42,18 @@ def test_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
         "pacepro,device}" in help
     )
     assert "sleep set" not in help
+
+
+def test_version_prints_the_installed_version(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit:
+        main(["--version"])
+
+    assert exit.value.code == 0
+    out = capsys.readouterr()
+    assert out.out == f"garmin {importlib.metadata.version('garmin-cli')}\n"
+    assert out.err == ""
 
 
 def test_subcommand_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
