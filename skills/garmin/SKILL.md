@@ -162,7 +162,8 @@ garmin device list                      # devices on the account: id, name, mode
   website's default sliders; for elevation splits, miles or other slider values,
   point the user to the Garmin Connect website. Run it with `--dry-run` first and
   show the user the splits. Each run saves a new plan, so after a failed run check
-  `garmin pacepro list` before retrying. Its splits come from garmin-cli's own
+  `garmin pacepro list` before retrying. `Garmin did not return its ID` means the
+  plan was saved: find it with `garmin pacepro list` and do not run create again. Its splits come from garmin-cli's own
   algorithm and differ a little from plans made on the Garmin Connect website.
 - `garmin pacepro edit` changes a plan in the user's Garmin account and has no
   `--dry-run`. Run it only for a plan and a change the user gave. A new name alone

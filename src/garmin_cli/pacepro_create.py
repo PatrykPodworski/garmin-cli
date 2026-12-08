@@ -79,8 +79,16 @@ def create_plan(args: argparse.Namespace, connect: Connect) -> Any:
     saved = client.client.post(
         "connectapi", "/course-service/pacebands", json=plan, api=True
     )
+    if not isinstance(saved, dict) or saved.get("paceBandPk") is None:
+        # The answer's shape is unverified; garminconnect turns a 204 into {}.
+        print(
+            f"garmin: Sent a PacePro plan from course {args.course}, but Garmin did "
+            "not return its ID. Run 'garmin pacepro list' to find it.",
+            file=sys.stderr,
+        )
+        return show(plan)
     print(
-        f"garmin: Created PacePro plan {saved.get('paceBandPk')} from course "
+        f"garmin: Created PacePro plan {saved['paceBandPk']} from course "
         f"{args.course}.",
         file=sys.stderr,
     )
