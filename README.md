@@ -329,8 +329,9 @@ garmin activity list --from 2026-07-01 --to 2026-07-05
 ```
 
 Activities come newest first. `--type` takes a Garmin activity type such as
-`running`, `cycling` or `swimming`. `--limit` caps the count (default 20). A `--to`
-before `--from` exits with status 2.
+`running`, `cycling` or `swimming`. `--limit` caps the count (default 20), with or
+without dates, and has no upper bound; garmin fetches only as many pages as it needs.
+A `--to` before `--from` exits with status 2.
 Running activities get `avg_pace_s_per_km`; other types get `avg_speed_kmh`. A key
 Garmin has no value for is left out.
 
