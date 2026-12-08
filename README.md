@@ -9,9 +9,10 @@ courses, and read, create, edit, delete and send PacePro plans. Scripts, agents 
 ## Install
 
 ```sh
-uv tool install git+https://github.com/PatrykPodworski/garmin-cli
+uv tool install git+https://github.com/PatrykPodworski/garmin-cli@v1.0.0
 ```
 
+The `v1.0.0` tag exists from the 1.0 release on.
 This puts `garmin` on your `PATH`. From a clone, run it with `uv run garmin` instead.
 `garmin --version` prints the installed version.
 
@@ -31,6 +32,31 @@ garmin auth login
 keeps the saved tokens. The other commands read those tokens. When the tokens expire,
 a command fails and tells you to run `garmin auth login` again.
 
+```sh
+garmin auth status             # check the saved login
+garmin auth logout --dry-run   # show what logout would delete
+garmin auth logout             # delete the saved login
+```
+
+`garmin auth status` logs in with the saved tokens and prints the account. It exits 0
+when the saved login works and 1 with `Not logged in` when it is missing or expired.
+
+```json
+{
+  "logged_in": true,
+  "display_name": "example-runner",
+  "full_name": "Example Runner",
+  "tokenstore": "~/.garminconnect"
+}
+```
+
+`garmin auth logout` deletes `garmin_tokens.json` from `~/.garminconnect` or the
+`GARMINTOKENS` path, without asking. Other files in the folder and the Keychain
+password stay. It does not contact Garmin. It prints
+`{"tokenstore": "~/.garminconnect", "deleted": true}`, or `"would_delete": true` with
+`--dry-run`. With `GARMINTOKENS` set, `tokenstore` is
+`the token store in GARMINTOKENS`.
+
 | Message starts with | Fix |
 |---|---|
 | `Not logged in` | Run `garmin auth login`. |
@@ -42,6 +68,10 @@ a command fails and tells you to run `garmin auth login` again.
 | `Garmin is rate-limiting logins` | Wait about an hour, then run `garmin auth login`. |
 | `GARMINTOKENS holds the token JSON itself` | Set `GARMINTOKENS` to a token folder path, or unset it, then run `garmin auth login`. |
 | `Logged in, but could not save the login` | Make the token folder writable, or point `GARMINTOKENS` at a folder you can write, then run `garmin auth login`. |
+| `No saved login in` | `garmin auth logout` found no `garmin_tokens.json`. Check `GARMINTOKENS` if the login is saved elsewhere. |
+| `GARMINTOKENS holds the token JSON itself, so 'garmin auth logout'` | Unset `GARMINTOKENS` to stop using that login. |
+| `garmin-cli does not use` | The token path is a symlink or in another user's home folder. Point `GARMINTOKENS` at a token folder of your own. |
+| `Could not delete the saved login` | Make the token folder writable, then run `garmin auth logout` again. |
 
 ## Dates
 
@@ -1163,6 +1193,14 @@ and `garmin stats view --debug` both work.
 
 Include the output of `garmin --version` when you report a bug.
 
+## Stability
+
+From 1.0 on, command names and verbs, flags, exit codes, and the keys and value types
+of the JSON output change only in a new major version. `--raw` output and the wording
+of error messages can change in a minor version; errors stay one `garmin: …` line on
+stderr. The decision is in
+[ADR 0002](docs/adr/0002-stability-policy.md).
+
 ## Use from an agent
 
 `skills/garmin/SKILL.md` tells Claude Code and similar agents when and how to call
@@ -1187,3 +1225,33 @@ uv run zizmor .github
 ```
 
 Test and fixture rules are in [CLAUDE.md](CLAUDE.md).
+
+## Release
+
+A release is a `vX.Y.Z` tag and a GitHub release whose notes are the version's
+[CHANGELOG.md](CHANGELOG.md) entry. Patryk says yes before each tag and release.
+
+1. In a pull request for the release issue:
+   - Run `uv version X.Y.Z`. It sets `version` in `pyproject.toml` and updates
+     `uv.lock`.
+   - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add
+     an empty `## [Unreleased]` above it, and update the links at the bottom.
+2. After the pull request merges, tag the merge commit on `main` and push the tag:
+
+   ```sh
+   git switch main && git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+3. The `Release tag` workflow (`.github/workflows/release.yml`) fails when the tag is
+   not `v` plus the `pyproject.toml` version, or when `CHANGELOG.md` has no dated
+   `## [X.Y.Z]` entry. If it fails, delete the tag with
+   `git push origin :refs/tags/vX.Y.Z` and `git tag -d vX.Y.Z`, fix the version or the
+   changelog in a new pull request, and start again at step 2.
+4. When the workflow passes, create the release from the changelog entry:
+
+   ```sh
+   awk '/^## \[X.Y.Z\]/ {f = 1; next} /^## \[/ || /^\[.*\]: / {f = 0} f' CHANGELOG.md > temp/notes.md
+   gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file temp/notes.md
+   ```

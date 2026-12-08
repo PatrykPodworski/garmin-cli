@@ -13,6 +13,9 @@ class FakeClient:
 
     # `Garmin.client`, the HTTP client; a test sets it when the command uses it.
     client: Any
+    # Set by `Garmin.login`; a test sets them when the command reads them.
+    display_name: str | None
+    full_name: str | None
 
     def __init__(self, **responses: Any) -> None:
         self.responses = responses
