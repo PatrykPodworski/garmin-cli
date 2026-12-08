@@ -63,12 +63,24 @@ RATE_LIMITED = (
 )
 
 
+class HelpFormatter(argparse.HelpFormatter):
+    """Prints an `example:` epilog as written, so its command stays on one line
+    and can be copied."""
+
+    def _fill_text(self, text: str, width: int, indent: str) -> str:
+        if text.startswith("example:"):
+            return "".join(indent + line for line in text.splitlines(keepends=True))
+        return super()._fill_text(text, width, indent)
+
+
 class CliParser(argparse.ArgumentParser):
     """Reports an argument error on one stderr line, `garmin: <problem> <action>`,
     instead of a usage block."""
 
     def __init__(self, **kwargs: Any) -> None:
-        super().__init__(**{**kwargs, "allow_abbrev": False})
+        super().__init__(
+            **{**kwargs, "allow_abbrev": False, "formatter_class": HelpFormatter}
+        )
 
     def add_subparsers(self, **kwargs: Any) -> Any:
         return super().add_subparsers(**{"parser_class": CommandParser, **kwargs})
@@ -348,6 +360,7 @@ def build_parser() -> CliParser:
         help="show help for garmin or for one command",
         description="Prints the help of garmin or of a command: 'garmin help "
         "workout create' prints what 'garmin workout create --help' prints.",
+        epilog="example:\n  garmin help workout create",
     )
     help_parser.add_argument("words", nargs="*", metavar="COMMAND")
     help_parser.set_defaults(run=show_help, parser=help_parser, root=parser)

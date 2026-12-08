@@ -45,6 +45,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--raw' prints. --strength reads the short strength workout file of 'garmin "
         "workout create --strength' instead. The workout keeps its ID and its "
         "calendar entries.",
+        epilog="example:\n  garmin workout edit 987654321 --file intervals.json",
     )
     edit_parser.add_argument(
         "id", type=workout_id, help="workout ID from 'garmin workout list'"

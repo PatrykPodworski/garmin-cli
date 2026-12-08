@@ -59,7 +59,13 @@ def create_bp(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    create_parser = commands.add_parser("create", help="log a blood pressure reading")
+    create_parser = commands.add_parser(
+        "create",
+        help="log a blood pressure reading",
+        description="Logs a blood pressure reading to Garmin Connect at the --at "
+        "local time or now.",
+        epilog="example:\n  garmin bp create 121 79 --pulse 62",
+    )
     create_parser.add_argument(
         "systolic", type=whole_number("systolic", 70, 260), help="mmHg, e.g. 121"
     )

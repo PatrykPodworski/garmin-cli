@@ -35,6 +35,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Deletes a course from Garmin Connect without asking. Garmin "
         "deletes the course's PacePro plans with it. --dry-run shows what would be "
         "deleted.",
+        epilog="example:\n  garmin course delete 1234567 --dry-run",
     )
     delete_parser.add_argument(
         "id", type=course_id, help="course ID from 'garmin course list'"

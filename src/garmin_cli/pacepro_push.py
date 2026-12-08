@@ -47,6 +47,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "Garmin Connect. Garmin accepting it does not mean the plan is on the watch: "
         "the watch gets it on its next sync. The plan's course has to be on the "
         "watch too; push it with 'garmin course push' if it does not arrive.",
+        epilog="example:\n  garmin pacepro push 7654321 --device 3456789012",
     )
     push_parser.add_argument(
         "id", type=plan_id, help="plan ID from 'garmin pacepro list'"

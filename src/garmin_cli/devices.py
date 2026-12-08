@@ -45,6 +45,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="registered devices",
         description="The devices registered to the Garmin Connect account, with "
         "the ID that 'garmin course push --device' takes.",
+        epilog="example:\n  garmin device list",
     )
     list_parser.add_argument(
         "--raw", action="store_true", help="print the full Garmin response"

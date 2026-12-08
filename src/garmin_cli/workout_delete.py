@@ -25,6 +25,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Deletes a workout from the Garmin Connect workout library "
         "without asking, with its calendar entries. --dry-run shows what would be "
         "deleted.",
+        epilog="example:\n  garmin workout delete 987654321 --dry-run",
     )
     delete_parser.add_argument(
         "id", type=workout_id, help="workout ID from 'garmin workout list'"

@@ -39,6 +39,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="put a workout on the calendar",
         description="Puts a workout from the workout library on the Garmin Connect "
         "calendar. The watch gets it on its next sync.",
+        epilog="example:\n  garmin workout schedule 987654321 2026-07-10",
     )
     schedule_parser.add_argument(
         "id", type=workout_id, help="workout ID from 'garmin workout list'"

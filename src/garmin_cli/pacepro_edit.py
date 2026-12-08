@@ -72,6 +72,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "the plan with a split every km and the website's default pacing, whatever "
         "splits, sliders or hand-edited paces it had. A new name alone keeps the "
         "splits.",
+        epilog="example:\n  garmin pacepro edit 7654321 --goal-pace 5:30",
     )
     edit_parser.add_argument(
         "id", type=plan_id, help="plan ID from 'garmin pacepro list'"

@@ -59,11 +59,28 @@ def register(
     weight_commands: "argparse._SubParsersAction[argparse.ArgumentParser]",
     bp_commands: "argparse._SubParsersAction[argparse.ArgumentParser]",
 ) -> None:
-    for commands, run, help in (
-        (weight_commands, weight, "weigh-ins in a date range"),
-        (bp_commands, blood_pressure, "blood pressure in a date range"),
+    for commands, run, help, what, noun in (
+        (
+            weight_commands,
+            weight,
+            "weigh-ins in a date range",
+            "Weigh-ins, with their ID and body composition,",
+            "weight",
+        ),
+        (
+            bp_commands,
+            blood_pressure,
+            "blood pressure in a date range",
+            "Blood pressure readings, with their ID,",
+            "bp",
+        ),
     ):
-        list_parser = commands.add_parser("list", help=help)
+        list_parser = commands.add_parser(
+            "list",
+            help=help,
+            description=f"{what} from --from to --to. Both dates default to today.",
+            epilog=f"example:\n  garmin {noun} list --from 2026-07-01 --to 2026-07-05",
+        )
         add_range_arguments(list_parser, date.today())
         list_parser.add_argument(
             "--raw", action="store_true", help="print the full Garmin response"

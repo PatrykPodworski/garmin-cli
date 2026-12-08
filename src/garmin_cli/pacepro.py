@@ -106,6 +106,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="saved PacePro plans",
         description=f"The PacePro plans saved in Garmin Connect, in Garmin's order. "
         f"Read-only. {UI_ONLY}",
+        epilog="example:\n  garmin pacepro list --limit 5",
     )
     list_parser.add_argument(
         "--limit",
@@ -122,6 +123,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="one PacePro plan with its splits",
         description=f"One PacePro plan by its ID, with the target pace of each split. "
         f"Read-only. {UI_ONLY}",
+        epilog="example:\n  garmin pacepro view 7654321",
     )
     view_parser.add_argument(
         "id", type=plan_id, help="plan ID from 'garmin pacepro list'"

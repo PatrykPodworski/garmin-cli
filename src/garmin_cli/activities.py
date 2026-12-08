@@ -279,7 +279,14 @@ def activity_download(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    list_parser = commands.add_parser("list", help="recent activities, newest first")
+    list_parser = commands.add_parser(
+        "list",
+        help="recent activities, newest first",
+        description="Activities newest first, optionally of one --type and between "
+        "--from and --to. --limit caps the count (default 20).",
+        epilog="example:\n  garmin activity list --type running --from 2026-07-01 "
+        "--limit 5",
+    )
     add_range_arguments(list_parser, None)
     list_parser.add_argument("--type", help="running, cycling, swimming, ...")
     list_parser.add_argument(
@@ -293,7 +300,10 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     )
     list_parser.set_defaults(run=activities, parser=list_parser)
     view_parser = commands.add_parser(
-        "view", help="one activity with laps and HR zones"
+        "view",
+        help="one activity with laps and HR zones",
+        description="One activity by its ID, with its laps and heart rate zones.",
+        epilog="example:\n  garmin activity view 1234567890",
     )
     view_parser.add_argument(
         "id", type=activity_id, help="activity ID from 'garmin activity list'"
@@ -307,6 +317,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="save an activity's recording as a file",
         description="Saves an activity's recording as a FIT, GPX, TCX, KML or CSV "
         "file. --output - writes it to stdout for a pipe.",
+        epilog="example:\n  garmin activity download 1234567890 --format gpx --output "
+        "run.gpx",
     )
     download_parser.add_argument(
         "id", type=activity_id, help="activity ID from 'garmin activity list'"

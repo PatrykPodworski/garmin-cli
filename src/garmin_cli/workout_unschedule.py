@@ -37,6 +37,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="take one entry off the calendar",
         description="Takes one entry off the Garmin Connect calendar. The workout "
         "stays in the workout library.",
+        epilog="example:\n  garmin workout unschedule 123456789",
     )
     unschedule_parser.add_argument(
         "schedule_id",

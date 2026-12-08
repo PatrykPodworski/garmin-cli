@@ -32,7 +32,11 @@ def stats(args: argparse.Namespace, connect: Connect) -> Any:
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     view_parser = commands.add_parser(
-        "view", help="one day's calories, resting HR, body battery and stress"
+        "view",
+        help="one day's calories, resting HR, body battery and stress",
+        description="One day's summary (default today): calories, resting heart rate, "
+        "body battery and stress.",
+        epilog="example:\n  garmin stats view yesterday",
     )
     add_date_argument(view_parser)
     view_parser.add_argument(

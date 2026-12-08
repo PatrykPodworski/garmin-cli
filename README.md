@@ -50,7 +50,7 @@ Every date argument takes `today`, `yesterday`, `tomorrow` or `YYYY-MM-DD`.
 ## Commands
 
 `garmin help` lists the commands. `garmin help <command>` prints one command's
-usage and options, the same text as `garmin <command> --help`, for example
+usage, options and an example, the same text as `garmin <command> --help`, for example
 `garmin help workout create`. A misspelled command exits with status 2 and suggests
 the closest one.
 
