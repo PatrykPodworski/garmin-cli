@@ -3,13 +3,13 @@ from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.output import delete_or_preview
-from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path
+from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_name, plan_path
 
 
 def delete_plan(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     plan = fetch_plan(client, args.id)
-    name = (plan.get("paceBandSummary") or {}).get("name")
+    name = plan_name(plan)
     what = f'PacePro plan "{name}"' if name is not None else f"PacePro plan {args.id}"
     # garminconnect has no delete call; this is the website's request. Garmin
     # answers 204 with no body.

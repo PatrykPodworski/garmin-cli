@@ -27,10 +27,6 @@ def flat(length: float, step: float = 100.0) -> list[dict[str, Any]]:
     return course(*((index * step, 100.0) for index in range(int(length / step) + 1)))
 
 
-def plan(goal_time: int = 800) -> dict[str, Any]:
-    return {"goalTime": goal_time}
-
-
 def lengths(splits: list[dict[str, Any]]) -> list[float]:
     return [round(split["splitDistance"], 3) for split in splits]
 
@@ -40,7 +36,7 @@ def times(splits: list[dict[str, Any]]) -> list[float]:
 
 
 def test_flat_plan_runs_every_split_at_the_goal_speed() -> None:
-    splits = compute_splits(flat(2500), plan(1000))
+    splits = compute_splits(flat(2500), 1000)
 
     assert [
         (
@@ -60,7 +56,7 @@ def test_flat_plan_runs_every_split_at_the_goal_speed() -> None:
 def test_split_points_interpolate_the_track_on_its_distances() -> None:
     track = course((0, 100.0), (900, 109.0), (1200, 112.0), (2000, 104.0))
 
-    splits = compute_splits(track, plan())
+    splits = compute_splits(track, 800)
 
     assert [split["startPoint"]["elevation"] for split in splits] == [100.0, 110.0]
     assert [round(split["endPoint"]["elevation"], 6) for split in splits] == [
@@ -79,7 +75,7 @@ def test_splits_end_at_the_great_circle_length_of_the_track() -> None:
         {"latitude": 0.01, "longitude": 0.0, "elevation": 100.0, "distance": 1200.0},
     ]
 
-    splits = compute_splits(track, plan(600))
+    splits = compute_splits(track, 600)
 
     assert splits[-1]["cumulativeDistanceFromStart"] == 1111.949
     assert lengths(splits) == [1000.0, 111.949]
@@ -89,7 +85,7 @@ def test_splits_end_at_the_great_circle_length_of_the_track() -> None:
 def test_climb_is_slower_than_a_descent_of_the_same_grade() -> None:
     track = course((0, 100.0), (1000, 120.0), (2000, 100.0))
 
-    splits = compute_splits(track, plan())
+    splits = compute_splits(track, 800)
 
     # Factors 1 + 1.68 * 2 % + 2.5 * 2 %² and 1 - 1.68 * 2 % + 10 * 2 %², scaled
     # to the 800 s goal.
@@ -99,7 +95,7 @@ def test_climb_is_slower_than_a_descent_of_the_same_grade() -> None:
 def test_partial_last_split_follows_its_grade() -> None:
     track = course((0, 100.0), (1000, 100.0), (1500, 110.0))
 
-    splits = compute_splits(track, plan(1000))
+    splits = compute_splits(track, 1000)
 
     assert times(splits) == [659.065, 1000.0]
     assert splits[-1]["splitAvgSpeed"] < 1500 / 1000
@@ -124,7 +120,7 @@ def test_grade_is_measured_along_the_great_circle_length() -> None:
         },
     ]
 
-    splits = compute_splits(track, plan())
+    splits = compute_splits(track, 800)
 
     # Factors 1.0346 (2 % climb) and 1 (flat).
     assert times(splits) == [406.802, 800.0]
@@ -146,7 +142,7 @@ def test_climbs_cost_more_as_they_steepen() -> None:
 def test_course_shorter_than_a_km_is_one_split_at_the_goal_time() -> None:
     track = course((0, 100.0), (300, 110.0), (600, 100.0))
 
-    splits = compute_splits(track, plan(300))
+    splits = compute_splits(track, 300)
 
     assert (lengths(splits), times(splits)) == ([600.0], [300.0])
 
@@ -159,7 +155,7 @@ def test_great_circle_length_follows_a_parallel() -> None:
         {"latitude": 60.0, "longitude": 10.02, "elevation": 100.0, "distance": 1100.0},
     ]
 
-    splits = compute_splits(track, plan(600))
+    splits = compute_splits(track, 600)
 
     assert round(splits[-1]["cumulativeDistanceFromStart"], 2) == 1111.95
 
@@ -170,7 +166,7 @@ def test_split_past_the_stored_distances_ends_at_the_last_point() -> None:
         {"latitude": 0.01, "longitude": 0.0, "elevation": 104.0, "distance": 1000.0},
     ]
 
-    splits = compute_splits(track, plan(600))
+    splits = compute_splits(track, 600)
 
     assert splits[-1]["endPoint"] == {
         "latitude": 0.01,
@@ -186,6 +182,6 @@ def test_last_points_on_the_same_stored_distance_end_at_the_last_point() -> None
         {"latitude": 0.01, "longitude": 0.0, "elevation": 106.0, "distance": 1000.0},
     ]
 
-    splits = compute_splits(track, plan(600))
+    splits = compute_splits(track, 600)
 
     assert splits[-1]["endPoint"]["elevation"] == 106.0

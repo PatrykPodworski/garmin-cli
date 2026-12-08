@@ -8,13 +8,18 @@ from collections.abc import Iterator
 from typing import Any
 
 from garmin_cli.exercises import BY_WORDS, words
+from garmin_cli.workout_json import (
+    ITERATIONS,
+    LAP_END,
+    NO_TARGET,
+    REPEAT,
+    TIME,
+    condition,
+    segments,
+    step_type,
+)
 
 STRENGTH = {"sportTypeId": 5, "sportTypeKey": "strength_training", "displayOrder": 3}
-NO_TARGET = {
-    "workoutTargetTypeId": 1,
-    "workoutTargetTypeKey": "no.target",
-    "displayOrder": 1,
-}
 WORKOUT_KEYS = ("name", "note", "warmup", "blocks", "cooldown")
 EDGE_KEYS = ("time_s", "note")
 BLOCK_KEYS = ("sets", "steps")
@@ -22,8 +27,6 @@ EXERCISE_KEYS = ("exercise", "reps", "time_s", "weight_kg", "note")
 REST_KEYS = ("rest", "time_s", "note")
 WORKOUT_NOTE = 512
 STEP_NOTE = 200
-# The editor sends this value with a lap-button end, which has no value of its own.
-LAP_VALUE = 10
 # The duration estimate counts this many seconds for each rep.
 SECONDS_PER_REP = 3
 
@@ -34,17 +37,10 @@ class InvalidWorkout(Exception):
         self.problem = problem
 
 
-def condition(type_id: int, key: str, displayable: bool = True) -> dict[str, Any]:
-    return {
-        "conditionTypeId": type_id,
-        "conditionTypeKey": key,
-        "displayOrder": type_id,
-        "displayable": displayable,
-    }
-
-
-def step_type(type_id: int, key: str) -> dict[str, Any]:
-    return {"stepTypeId": type_id, "stepTypeKey": key, "displayOrder": type_id}
+def json_object(value: Any, where: str, hint: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise InvalidWorkout(where, f"is not a JSON object. {hint}")
+    return value
 
 
 def check_keys(value: dict[str, Any], allowed: tuple[str, ...], where: str) -> None:
@@ -90,9 +86,9 @@ def ending(value: dict[str, Any], where: str) -> dict[str, Any]:
     if "reps" in value:
         end, amount = condition(10, "reps"), whole(value, "reps", where)
     elif "time_s" in value:
-        end, amount = condition(2, "time"), whole(value, "time_s", where)
+        end, amount = TIME, whole(value, "time_s", where)
     else:
-        end, amount = condition(1, "lap.button"), LAP_VALUE
+        return LAP_END
     return {"endCondition": end, "endConditionValue": amount}
 
 
@@ -114,12 +110,9 @@ def executable(
 def edge(value: Any, type_id: int, key: str) -> dict[str, Any]:
     """A warm-up or cool-down step."""
     where = f"The {key}"
-    if not isinstance(value, dict):
-        raise InvalidWorkout(
-            where,
-            "is not a JSON object. Give {} to end it with the lap button, or "
-            '{"time_s": N}.',
-        )
+    value = json_object(
+        value, where, 'Give {} to end it with the lap button, or {"time_s": N}.'
+    )
     check_keys(value, EDGE_KEYS, where)
     return executable(
         type_id, key, value, where, category="CARDIO", exerciseName="CARDIO"
@@ -139,12 +132,9 @@ def find_exercise(name: Any, where: str) -> dict[str, str]:
 
 
 def block_step(value: Any, where: str) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise InvalidWorkout(
-            where,
-            'is not a JSON object. Give {"exercise": NAME, ...} or {"rest": true, '
-            "...}.",
-        )
+    value = json_object(
+        value, where, 'Give {"exercise": NAME, ...} or {"rest": true, ...}.'
+    )
     if "rest" in value:
         check_keys(value, REST_KEYS, where)
         if value["rest"] is not True:
@@ -180,10 +170,7 @@ def block_step(value: Any, where: str) -> dict[str, Any]:
 
 def repeat_group(value: Any, index: int) -> dict[str, Any]:
     where = f"Block {index}"
-    if not isinstance(value, dict):
-        raise InvalidWorkout(
-            where, 'is not a JSON object. Give {"sets": N, "steps": [...]}.'
-        )
+    value = json_object(value, where, 'Give {"sets": N, "steps": [...]}.')
     check_keys(value, BLOCK_KEYS, where)
     if "sets" not in value:
         raise InvalidWorkout(where, 'has no sets. Add "sets", the number of rounds.')
@@ -199,11 +186,11 @@ def repeat_group(value: Any, index: int) -> dict[str, Any]:
     ]
     return {
         "type": "RepeatGroupDTO",
-        "stepType": step_type(6, "repeat"),
+        "stepType": REPEAT,
         "numberOfIterations": sets,
         "smartRepeat": False,
         "childStepId": index,
-        "endCondition": condition(7, "iterations", displayable=False),
+        "endCondition": ITERATIONS,
         "skipLastRestStep": False,
         "workoutSteps": children,
     }
@@ -236,12 +223,9 @@ def duration(steps: list[dict[str, Any]]) -> int:
 
 def build(data: Any) -> dict[str, Any]:
     where = "The workout"
-    if not isinstance(data, dict):
-        raise InvalidWorkout(
-            where,
-            "is not a JSON object. Pass one strength workout object with name and "
-            "blocks.",
-        )
+    data = json_object(
+        data, where, "Pass one strength workout object with name and blocks."
+    )
     check_keys(data, WORKOUT_KEYS, where)
     name = data.get("name")
     if not isinstance(name, str) or not name.strip():
@@ -266,9 +250,7 @@ def build(data: Any) -> dict[str, Any]:
         "workoutName": name,
         "description": description,
         "estimatedDistanceUnit": {"unitKey": None},
-        "workoutSegments": [
-            {"segmentOrder": 1, "sportType": STRENGTH, "workoutSteps": steps}
-        ],
+        "workoutSegments": segments(STRENGTH, steps),
         "estimatedDurationInSecs": duration(steps),
         "estimatedDistanceInMeters": 0,
         "estimateType": None,

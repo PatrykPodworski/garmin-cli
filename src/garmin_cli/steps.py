@@ -1,6 +1,6 @@
 """The step string that `garmin workout create` and `garmin workout edit --steps` take,
 like `warmup 10min; 6x(run 400m @3:50-4:00; recovery 90s); cooldown 10min`, turned into
-Garmin's workout JSON. The IDs are the ones in `garminconnect/workout.py`."""
+Garmin's workout JSON."""
 
 import argparse
 import itertools
@@ -9,7 +9,17 @@ from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 
-from garmin_cli.strength import LAP_VALUE, NO_TARGET, condition, step_type
+from garmin_cli.workout_json import (
+    ITERATIONS,
+    LAP_END,
+    NO_TARGET,
+    REPEAT,
+    TIME,
+    condition,
+    segments,
+    step_type,
+    target_type,
+)
 
 EXAMPLE = "warmup 10min; 6x(run 400m @3:50-4:00; recovery 90s); cooldown 10min"
 RUNNING = {"sportTypeId": 1, "sportTypeKey": "running", "displayOrder": 1}
@@ -19,7 +29,6 @@ KINDS = {
     "run": step_type(3, "interval"),
     "recovery": step_type(4, "recovery"),
 }
-TIME = condition(2, "time")
 DISTANCE = condition(3, "distance")
 # The end condition of each unit and its value in seconds or meters.
 UNITS = {
@@ -32,7 +41,7 @@ UNITS = {
 ENDS = "a time (90s, 10min, 1h), a distance (400m, 5km) or lap"
 TARGETS = "a pace range per km like @3:50-4:00, or a heart-rate zone @z1 to @z5"
 STEP = re.compile(r"(\S+)\s+(\S+)(?:\s+(\S+))?")
-REPEAT = re.compile(r"(\d+)\s*x\s*\((.*)\)", re.DOTALL)
+GROUP = re.compile(r"(\d+)\s*x\s*\((.*)\)", re.DOTALL)
 END = re.compile(r"(\d+(?:\.\d+)?)(s|min|h|m|km)")
 PACE = re.compile(r"@([1-9]\d*):([0-5]\d)-([1-9]\d*):([0-5]\d)")
 ZONE = re.compile(r"@z([1-5])")
@@ -49,9 +58,7 @@ def parse_steps(text: str) -> dict[str, Any]:
     steps = [parse_item(piece, order) for piece in split(text, text.strip())]
     return {
         "sportType": RUNNING,
-        "workoutSegments": [
-            {"segmentOrder": 1, "sportType": RUNNING, "workoutSteps": steps}
-        ],
+        "workoutSegments": segments(RUNNING, steps),
     }
 
 
@@ -88,7 +95,7 @@ def split(text: str, where: str) -> list[str]:
 def parse_item(piece: str, order: Iterator[int], nested: bool = False) -> Any:
     """One step or repeat group. Each takes the next number from `order`, a repeat
     before its steps."""
-    if not (group := REPEAT.fullmatch(piece)):
+    if not (group := GROUP.fullmatch(piece)):
         return parse_step(piece, next(order))
     if nested:
         raise argparse.ArgumentTypeError(
@@ -103,9 +110,9 @@ def parse_item(piece: str, order: Iterator[int], nested: bool = False) -> Any:
     return {
         "type": "RepeatGroupDTO",
         "stepOrder": next(order),
-        "stepType": step_type(6, "repeat"),
+        "stepType": REPEAT,
         "numberOfIterations": count,
-        "endCondition": condition(7, "iterations", displayable=False),
+        "endCondition": ITERATIONS,
         "endConditionValue": count,
         "workoutSteps": [
             parse_item(child, order, nested=True) for child in split(group[2], piece)
@@ -136,10 +143,7 @@ def parse_step(piece: str, order: int) -> dict[str, Any]:
 
 def parse_end(end: str, piece: str) -> dict[str, Any]:
     if end == "lap":
-        return {
-            "endCondition": condition(1, "lap.button"),
-            "endConditionValue": LAP_VALUE,
-        }
+        return LAP_END
     if not (match := END.fullmatch(end)) or not Decimal(match[1]):
         raise argparse.ArgumentTypeError(
             f"Invalid end '{end}' in '{piece}'. Use {ENDS}."
@@ -176,12 +180,4 @@ def parse_target(target: str | None, piece: str) -> dict[str, Any]:
         "targetType": target_type(6, "pace.zone"),
         "targetValueOne": 1000 / slow,
         "targetValueTwo": 1000 / fast,
-    }
-
-
-def target_type(type_id: int, key: str) -> dict[str, Any]:
-    return {
-        "workoutTargetTypeId": type_id,
-        "workoutTargetTypeKey": key,
-        "displayOrder": 1,
     }
