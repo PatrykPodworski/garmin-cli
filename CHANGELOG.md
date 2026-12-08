@@ -23,8 +23,9 @@ The first release.
 - `garmin bp list`, `garmin bp create` and `garmin bp delete`: blood pressure
   readings.
 - `garmin activity list`, `garmin activity view`, `garmin activity create`,
-  `garmin activity delete` and `garmin activity download`: activities, manual
-  activities and FIT, GPX or TCX uploads, and recordings as files.
+  `garmin activity edit`, `garmin activity delete` and `garmin activity download`:
+  activities, manual activities and FIT, GPX or TCX uploads, and recordings as
+  files. `activity edit` corrects a manual activity's time, distance and calories.
 - `garmin workout list`, `garmin workout view`, `garmin workout create`,
   `garmin workout edit` and `garmin workout delete`: the workout library, with
   running and strength workouts. A running workout can be written as a short step

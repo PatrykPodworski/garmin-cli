@@ -22,6 +22,7 @@ from garmin_cli import (
     activities,
     activity_create,
     activity_delete,
+    activity_edit,
     auth,
     bp_create,
     bp_delete,
@@ -338,6 +339,7 @@ def build_parser() -> CliParser:
     activity = group("activity", "activities: laps, HR zones and recordings")
     activities.register(activity)
     activity_create.register(activity)
+    activity_edit.register(activity)
     activity_delete.register(activity)
     stats.register(
         group("stats", "daily summary: calories, resting HR, body battery, stress")
