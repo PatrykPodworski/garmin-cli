@@ -1134,6 +1134,14 @@ and `garmin stats view --debug` both work.
 
 Include the output of `garmin --version` when you report a bug.
 
+## Stability
+
+From 1.0 on, command names and verbs, flags, exit codes, and the keys and value types
+of the JSON output change only in a new major version. `--raw` output and the wording
+of error messages can change in a minor version; errors stay one `garmin: …` line on
+stderr. The decision is in
+[ADR 0002](docs/adr/0002-stability-policy.md).
+
 ## Use from an agent
 
 `skills/garmin/SKILL.md` tells Claude Code and similar agents when and how to call
