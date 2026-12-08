@@ -80,3 +80,5 @@ also_copy = ["scripts/", "docs/"]
 slep = "slep"
 nigth = "nigth"
 trainig = "trainig"
+activty = "activty"
+craete = "craete"
