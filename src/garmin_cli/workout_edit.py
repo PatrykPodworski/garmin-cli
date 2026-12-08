@@ -6,7 +6,7 @@ from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
 from garmin_cli.output import note
 from garmin_cli.steps import RUNNING, parse_steps
-from garmin_cli.workout_create import check_strength, read_strength, read_workout
+from garmin_cli.workout_create import check_strength, read_file
 from garmin_cli.workouts import add_workout_id, describe, fetch_workout, workout_name
 
 # Garmin's estimates for the old steps; new steps bring their own duration estimate
@@ -49,24 +49,27 @@ def change(args: argparse.Namespace, target: dict[str, Any]) -> dict[str, Any]:
     return workout
 
 
+def replace(
+    args: argparse.Namespace, target: dict[str, Any], workout: dict[str, Any]
+) -> dict[str, Any]:
+    """The workout read from --file, checked against the target it replaces."""
+    if not args.strength:
+        return workout
+    if sport_of(target) != strength.STRENGTH["sportTypeKey"]:
+        raise GarminCliError(
+            f"Workout {args.id} is not a strength workout.",
+            "Check the ID with 'garmin workout list', or edit it without --strength.",
+        )
+    # The short format has no owner, which the `--raw` round trip carries.
+    return {**workout, "ownerId": target.get("ownerId")}
+
+
 def edit_workout(args: argparse.Namespace, connect: Connect) -> Any:
     check_input(args)
-    if args.file is None:
-        client = connect()
-        workout = change(args, fetch_workout(client, args.id))
-        return update(args, client, workout)
-    workout = read_strength(args) if args.strength else read_workout(args)
+    new = None if args.file is None else read_file(args)
     client = connect()
     target = fetch_workout(client, args.id)
-    if args.strength:
-        if sport_of(target) != strength.STRENGTH["sportTypeKey"]:
-            raise GarminCliError(
-                f"Workout {args.id} is not a strength workout.",
-                "Check the ID with 'garmin workout list', or edit it without "
-                "--strength.",
-            )
-        # The short format has no owner, which the `--raw` round trip carries.
-        workout = {**workout, "ownerId": target.get("ownerId")}
+    workout = change(args, target) if new is None else replace(args, target, new)
     return update(args, client, workout)
 
 

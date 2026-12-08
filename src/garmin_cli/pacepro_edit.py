@@ -6,13 +6,7 @@ from garmin_cli.client import Connect
 from garmin_cli.courses import fetch_course
 from garmin_cli.output import note
 from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path, show
-from garmin_cli.pacepro_create import (
-    elevation_track,
-    goal_pace,
-    goal_seconds,
-    goal_time,
-)
-from garmin_cli.pacing import km_plan
+from garmin_cli.pacepro_create import add_goal_arguments, goal_plan
 
 # Keys Garmin adds to a stored plan; the website leaves them out of an update.
 STORED_ONLY = {
@@ -42,10 +36,7 @@ def edit_plan(args: argparse.Namespace, connect: Connect) -> Any:
     reset = ""
     if args.goal_time or args.goal_pace:
         course = fetch_course(client, summary["courseId"])
-        points = elevation_track(course, summary["courseId"])
-        distance = course["distanceMeter"]
-        seconds = goal_seconds(args, distance, summary["courseId"])
-        plan = km_plan(summary["courseId"], name, seconds, distance, points)
+        plan = goal_plan(args, course, summary["courseId"], name)
         new = plan["paceBandSummary"]
         if any(summary.get(key) != new[key] for key in V1_KEYS):
             reset = "; it now has km splits at the default sliders"
@@ -76,7 +67,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     )
     add_pacepro_id(edit_parser)
     edit_parser.add_argument("--name", type=nonblank_name, help="new plan name")
-    goal = edit_parser.add_mutually_exclusive_group()
-    goal.add_argument("--goal-time", type=goal_time, help="finish time, H:MM:SS")
-    goal.add_argument("--goal-pace", type=goal_pace, help="average pace per km, M:SS")
+    add_goal_arguments(edit_parser, required=False)
     edit_parser.set_defaults(run=edit_plan)

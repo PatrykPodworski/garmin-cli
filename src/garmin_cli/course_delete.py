@@ -1,13 +1,23 @@
 import argparse
 from typing import Any
 
-from garmin_cli.client import Connect
-from garmin_cli.courses import add_course_id, course_plans, course_write, fetch_course
+from garmin_cli.client import Connect, GarminClient
+from garmin_cli.courses import add_course_id, course_write, fetch_course
 from garmin_cli.output import delete_or_preview
+from garmin_cli.pacepro import plan_name
+
+
+def course_plans(client: GarminClient, course_id: int) -> list[dict[str, Any]]:
+    """The PacePro plans made from the course, which Garmin deletes with it."""
+    return [
+        plan
+        for plan in client.get_pace_bands()
+        if (plan.get("paceBandSummary") or {}).get("courseId") == course_id
+    ]
 
 
 def plan_label(plan: dict[str, Any]) -> str:
-    name = (plan.get("paceBandSummary") or {}).get("name")
+    name = plan_name(plan)
     return f'"{name}"' if name is not None else str(plan.get("paceBandPk"))
 
 

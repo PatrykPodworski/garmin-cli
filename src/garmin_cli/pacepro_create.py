@@ -59,15 +59,26 @@ def goal_seconds(args: argparse.Namespace, distance: float, course_id: int) -> i
     return seconds
 
 
+def goal_plan(
+    args: argparse.Namespace, course: dict[str, Any], course_id: int, name: str | None
+) -> dict[str, Any]:
+    """The km plan for the course at the goal of --goal-time or --goal-pace."""
+    points = elevation_track(course, course_id)
+    distance = course["distanceMeter"]
+    seconds = goal_seconds(args, distance, course_id)
+    return km_plan(course_id, name, seconds, distance, points)
+
+
+def add_goal_arguments(parser: argparse.ArgumentParser, required: bool) -> None:
+    goal = parser.add_mutually_exclusive_group(required=required)
+    goal.add_argument("--goal-time", type=goal_time, help="finish time, H:MM:SS")
+    goal.add_argument("--goal-pace", type=goal_pace, help="average pace per km, M:SS")
+
+
 def create_plan(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     course = fetch_course(client, args.course)
-    points = elevation_track(course, args.course)
-    distance = course["distanceMeter"]
-    seconds = goal_seconds(args, distance, args.course)
-    plan = km_plan(
-        args.course, args.name or course.get("courseName"), seconds, distance, points
-    )
+    plan = goal_plan(args, course, args.course, args.name or course.get("courseName"))
     if args.dry_run:
         note(f"Would create a PacePro plan from course {args.course}; nothing saved.")
         return show(plan)
@@ -105,9 +116,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         required=True,
         help="course ID from 'garmin course list'",
     )
-    goal = create_parser.add_mutually_exclusive_group(required=True)
-    goal.add_argument("--goal-time", type=goal_time, help="finish time, H:MM:SS")
-    goal.add_argument("--goal-pace", type=goal_pace, help="average pace per km, M:SS")
+    add_goal_arguments(create_parser, required=True)
     create_parser.add_argument(
         "--name", type=nonblank_name, help="plan name (default: the course name)"
     )

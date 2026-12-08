@@ -56,15 +56,6 @@ def fetch_course(client: GarminClient, course_id: int) -> dict[str, Any]:
         return client.get_course(course_id)
 
 
-def course_plans(client: GarminClient, course_id: int) -> list[dict[str, Any]]:
-    """The PacePro plans made from the course, which Garmin deletes with it."""
-    return [
-        plan
-        for plan in client.get_pace_bands()
-        if (plan.get("paceBandSummary") or {}).get("courseId") == course_id
-    ]
-
-
 def course_write(course_id: int, call: Callable[[], Any]) -> Any:
     try:
         return call()

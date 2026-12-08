@@ -34,6 +34,10 @@ def pace(speed: float | None) -> int | None:
     return round(1000 / speed) if speed else None
 
 
+def plan_name(plan: dict[str, Any]) -> str | None:
+    return (plan.get("paceBandSummary") or {}).get("name")
+
+
 def summarize(raw: dict[str, Any]) -> dict[str, Any]:
     plan: dict[str, Any] = raw.get("paceBandSummary") or {}
     split = plan.get("splitType")

@@ -122,10 +122,7 @@ class CliParser(argparse.ArgumentParser):
         if value := re.match(r"ignored explicit argument '(.*)'", detail):
             return f"Option '{option}' takes no value. Remove '={value[1]}'."
         if self.listed and (choice := re.match(r"invalid choice: '(.*?)'", detail)):
-            name = choice[1]
-            if match := difflib.get_close_matches(name, self.listed):
-                return f"Unknown command '{name}'. Did you mean '{match[0]}'?"
-            return f"Unknown command '{name}'. {self.run_command()}"
+            return self.unknown_command(choice[1], self.run_command())
         if detail.startswith(REQUIRED):
             name = detail.removeprefix(REQUIRED)
             # argparse names the command argument by its metavar.
@@ -159,6 +156,14 @@ class CliParser(argparse.ArgumentParser):
 
     def run_command(self) -> str:
         return f"Run '{self.prog} <command>', one of: {', '.join(self.listed)}."
+
+    def unknown_command(self, name: str, fallback: str) -> str:
+        """Names the closest of this parser's commands to `name`, else adds
+        `fallback`."""
+        problem = f"Unknown command '{name}'."
+        if match := difflib.get_close_matches(name, self.listed):
+            return f"{problem} Did you mean '{match[0]}'?"
+        return f"{problem} {fallback}"
 
     def reject_early_option(self, argv: list[str]) -> None:
         """Reports an option given before the verb that owns it, as in `garmin
@@ -245,6 +250,17 @@ def reason(error: BaseException) -> str:
     return text[:100]
 
 
+def status_of(error: BaseException) -> int | None:
+    """The 4xx status a Garmin error stands for. Writes call garminconnect's HTTP
+    client directly, which raises connection errors with the status in the message
+    instead of its authentication and rate-limit errors."""
+    if isinstance(error, GarminConnectAuthenticationError):
+        return 401
+    if isinstance(error, GarminConnectTooManyRequestsError):
+        return 429
+    return client_error(error)
+
+
 def round_floats(value: Any) -> Any:
     if isinstance(value, float):
         return round(value, 2)
@@ -263,19 +279,18 @@ def show_help(args: argparse.Namespace, _connect: Connect) -> Any:
     `garmin <words> --help` prints."""
     parser: CliParser = args.root
     for word in args.words:
+        noun = parser.prog.removeprefix("garmin ")
         if not parser.commands:
             args.parser.fail(
-                f"'{parser.prog}' has no command '{word}'. "
-                f"Run 'garmin help {parser.prog.removeprefix('garmin ')}'."
+                f"'{parser.prog}' has no command '{word}'. Run 'garmin help {noun}'."
             )
         if word not in parser.commands:
-            problem = f"Unknown command '{word}'."
-            if match := difflib.get_close_matches(word, parser.listed):
-                args.parser.fail(f"{problem} Did you mean '{match[0]}'?")
-            if parser is args.root:
-                args.parser.fail(f"{problem} {SEE_ALL}")
-            noun = parser.prog.removeprefix("garmin ")
-            args.parser.fail(f"{problem} Run 'garmin help {noun}' to see its commands.")
+            fallback = (
+                SEE_ALL
+                if parser is args.root
+                else f"Run 'garmin help {noun}' to see its commands."
+            )
+            args.parser.fail(parser.unknown_command(word, fallback))
         parser = cast(CliParser, parser.commands[word])
     print(parser.format_help(), end="")
     return NO_STDOUT
@@ -392,10 +407,6 @@ def main(argv: list[str] | None = None, connect: Connect = auth.connect) -> int:
         result = args.run(args, connect)
     except GarminCliError as error:
         message = str(error)
-    except GarminConnectTooManyRequestsError:
-        message = RATE_LIMITED
-    except GarminConnectAuthenticationError:
-        message = str(auth.not_logged_in())
     # Subclasses RequestException, so it goes before the network branch.
     except requests.exceptions.JSONDecodeError:
         message = (
@@ -404,12 +415,12 @@ def main(argv: list[str] | None = None, connect: Connect = auth.connect) -> int:
             f"{ISSUES}."
         )
     except (
+        GarminConnectAuthenticationError,
+        GarminConnectTooManyRequestsError,
         GarminConnectConnectionError,
         requests.exceptions.RequestException,
     ) as error:
-        status = client_error(error)
-        # Writes call garminconnect's HTTP client directly, which raises these
-        # as connection errors instead of its authentication and rate-limit ones.
+        status = status_of(error)
         if status in (401, 403):
             message = str(auth.not_logged_in())
         elif status == 429:
