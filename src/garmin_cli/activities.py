@@ -37,6 +37,12 @@ FIELDS = {
     "vo2max": ("vO2MaxValue",),
 }
 
+# garminconnect's `get_activities` refuses a larger limit.
+PAGE = 1000
+# The page garminconnect's `get_activities_by_date` asks for, like the web app.
+DATE_PAGE = 20
+SEARCH = "/activitylist-service/activities/search/activities"
+
 # `fit` is Garmin's original upload, a zip that holds one file.
 DOWNLOAD_FORMATS = {
     "fit": Garmin.ActivityDownloadFormat.ORIGINAL,
@@ -118,18 +124,44 @@ def summarize(raw: dict[str, Any], type_key: str | None) -> dict[str, Any]:
     return summary
 
 
+def collect(fetch: Callable[[int, int], list[Any]], limit: int, page: int) -> list[Any]:
+    """Pages through `fetch(start, size)` until `limit` items or a short page."""
+    found: list[Any] = []
+    while len(found) < limit:
+        size = min(page, limit - len(found))
+        batch = fetch(len(found), size)
+        found += batch[:size]
+        if len(batch) < size:
+            break
+    return found
+
+
 def activities(args: argparse.Namespace, connect: Connect) -> Any:
     check_range(args.start, args.end, args.parser.fail)
     client = connect()
     if args.start or args.end:
         # Garmin needs a start date; 2000-01-01 predates any Garmin Connect upload.
-        # ponytail: --to alone pages through the whole history before the limit
-        # applies; page with get_activities and stop at --to if that gets slow.
-        start = (args.start or date(2000, 1, 1)).isoformat()
-        end = args.end and args.end.isoformat()
-        found = client.get_activities_by_date(start, end, args.type)[: args.limit]
+        query = {"startDate": (args.start or date(2000, 1, 1)).isoformat()}
+        if args.end:
+            query["endDate"] = args.end.isoformat()
+        if args.type:
+            query["activityType"] = args.type
+
+        def search(start: int, size: int) -> list[Any]:
+            params = {**query, "start": str(start), "limit": str(size)}
+            # garminconnect reads an empty answer as no activities.
+            found: list[Any] = client.connectapi(SEARCH, params=params) or []
+            return found
+
+        found = collect(search, args.limit, DATE_PAGE)
     else:
-        found = client.get_activities(0, args.limit, activitytype=args.type)
+        found = collect(
+            lambda start, size: client.get_activities(
+                start, size, activitytype=args.type
+            ),
+            args.limit,
+            PAGE,
+        )
     if args.raw:
         return found
     return [summarize(a, a.get("activityType", {}).get("typeKey")) for a in found]

@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 from conftest import FakeClient, run_json
-from garminconnect import GarminConnectNotFoundError
+from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 
 from garmin_cli.cli import main
 
@@ -31,6 +31,16 @@ RIDE = {
     "activityType": {"typeKey": "cycling"},
     "averageSpeed": 7.03,
 }
+
+
+def search(limit: int = 20, **query: str) -> tuple[str, tuple[str], dict[str, Any]]:
+    """The activity search call for one page from the start."""
+    params = {**query, "start": "0", "limit": str(limit)}
+    return (
+        "connectapi",
+        ("/activitylist-service/activities/search/activities",),
+        {"params": params},
+    )
 
 
 def test_activities_compact_list(capsys: pytest.CaptureFixture[str]) -> None:
@@ -66,7 +76,7 @@ def test_activities_compact_list(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_activities_filters(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(get_activities_by_date=[RUN, RIDE])
+    client = FakeClient(connectapi=[RUN, RIDE])
 
     result = run_json(
         [
@@ -86,7 +96,12 @@ def test_activities_filters(capsys: pytest.CaptureFixture[str]) -> None:
     )
 
     assert client.calls == [
-        ("get_activities_by_date", ("2026-07-01", "2026-07-05", "running"), {})
+        search(
+            startDate="2026-07-01",
+            endDate="2026-07-05",
+            activityType="running",
+            limit=1,
+        )
     ]
     assert [a["id"] for a in result] == [101]
 
@@ -99,21 +114,19 @@ def test_activities_recent_by_type(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_activities_to_without_from(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(get_activities_by_date=[RUN])
+    client = FakeClient(connectapi=[RUN])
 
     run_json(["activity", "list", "--to", "2026-07-05"], client, capsys)
 
-    assert client.calls == [
-        ("get_activities_by_date", ("2000-01-01", "2026-07-05", None), {})
-    ]
+    assert client.calls == [search(startDate="2000-01-01", endDate="2026-07-05")]
 
 
 def test_activities_from_without_to(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(get_activities_by_date=[RUN])
+    client = FakeClient(connectapi=[RUN])
 
     run_json(["activity", "list", "--from", "2026-07-01"], client, capsys)
 
-    assert client.calls == [("get_activities_by_date", ("2026-07-01", None, None), {})]
+    assert client.calls == [search(startDate="2026-07-01")]
 
 
 def test_activities_without_type(capsys: pytest.CaptureFixture[str]) -> None:
@@ -292,7 +305,7 @@ def test_activities_to_before_from_exits_2(
 
 
 def test_activities_same_day_range(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(get_activities_by_date=[RUN])
+    client = FakeClient(connectapi=[RUN])
 
     run_json(
         ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-05"],
@@ -300,6 +313,107 @@ def test_activities_same_day_range(capsys: pytest.CaptureFixture[str]) -> None:
         capsys,
     )
 
-    assert client.calls == [
-        ("get_activities_by_date", ("2026-07-05", "2026-07-05", None), {})
+    assert client.calls == [search(startDate="2026-07-05", endDate="2026-07-05")]
+
+
+class History:
+    """An activity history, newest first, served one page at a time the way
+    Garmin's activity search does. A request past `pages` pages raises, like a
+    page Garmin fails to send."""
+
+    def __init__(self, size: int, pages: int = 100) -> None:
+        self.items = [{"activityId": 5000 - n} for n in range(size)]
+        self.pages = pages
+        self.calls: list[tuple[str, int, int, dict[str, str]]] = []
+
+    def page(self, name: str, start: int, limit: int, **query: str) -> Any:
+        self.calls.append((name, start, limit, query))
+        if len(self.calls) > self.pages:
+            raise GarminConnectConnectionError("Server error")
+        return self.items[start : start + limit]
+
+    def get_activities(
+        self, start: int, limit: int, *, activitytype: str | None
+    ) -> Any:
+        query = {"activityType": activitytype} if activitytype else {}
+        return self.page("get_activities", start, limit, **query)
+
+    def connectapi(self, path: str, *, params: dict[str, str]) -> Any:
+        assert path == "/activitylist-service/activities/search/activities"
+        rest = {k: v for k, v in params.items() if k not in ("start", "limit")}
+        return self.page("search", int(params["start"]), int(params["limit"]), **rest)
+
+
+def test_activities_date_range_stops_at_the_limit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    history = History(size=1000, pages=2)
+
+    result = run_json(
+        [
+            "activity",
+            "list",
+            "--to",
+            "2026-07-05",
+            "--limit",
+            "25",
+            "--type",
+            "running",
+        ],
+        history,
+        capsys,
+    )
+
+    query = {
+        "startDate": "2000-01-01",
+        "endDate": "2026-07-05",
+        "activityType": "running",
+    }
+    assert history.calls == [("search", 0, 20, query), ("search", 20, 5, query)]
+    assert [a["id"] for a in result] == list(range(5000, 4975, -1))
+
+
+def test_activities_date_range_stops_at_a_short_page(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    history = History(size=27, pages=2)
+
+    result = run_json(
+        ["activity", "list", "--from", "2026-07-01", "--limit", "50"], history, capsys
+    )
+
+    query = {"startDate": "2026-07-01"}
+    assert history.calls == [("search", 0, 20, query), ("search", 20, 20, query)]
+    assert [a["id"] for a in result] == list(range(5000, 4973, -1))
+
+
+def test_activities_above_one_page(capsys: pytest.CaptureFixture[str]) -> None:
+    history = History(size=1500, pages=2)
+
+    result = run_json(["activity", "list", "--limit", "1001"], history, capsys)
+
+    assert history.calls == [
+        ("get_activities", 0, 1000, {}),
+        ("get_activities", 1000, 1, {}),
     ]
+    assert [a["id"] for a in result] == list(range(5000, 3999, -1))
+
+
+def test_activities_history_shorter_than_the_limit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    history = History(size=3, pages=1)
+
+    result = run_json(["activity", "list", "--limit", "50"], history, capsys)
+
+    assert history.calls == [("get_activities", 0, 50, {})]
+    assert [a["id"] for a in result] == [5000, 4999, 4998]
+
+
+def test_activities_date_range_without_an_answer(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = FakeClient(connectapi=None)
+
+    assert run_json(["activity", "list", "--from", "2026-07-01"], client, capsys) == []
+    assert client.calls == [search(startDate="2026-07-01")]

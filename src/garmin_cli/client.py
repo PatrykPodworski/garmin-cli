@@ -35,7 +35,9 @@ class GarminClient(Protocol):
 
     client: HttpClient
 
-    def connectapi(self, _path: str, /) -> Any: ...
+    def connectapi(
+        self, _path: str, /, *, params: dict[str, str] | None = None
+    ) -> Any: ...
 
     def get_stats(self, _cdate: str, /) -> dict[str, Any]: ...
 
@@ -72,10 +74,6 @@ class GarminClient(Protocol):
 
     def get_activities(
         self, _start: int, _limit: int, /, *, activitytype: str | None
-    ) -> list[dict[str, Any]]: ...
-
-    def get_activities_by_date(
-        self, _start: str, _end: str | None, _activitytype: str | None, /
     ) -> list[dict[str, Any]]: ...
 
     def get_activity(self, _activity_id: str, /) -> dict[str, Any]: ...
