@@ -12,6 +12,8 @@ The first release.
 ### Added
 
 - `garmin auth login`: log in with the password from the macOS Keychain.
+- `garmin auth status` and `garmin auth logout`: check the saved login, or delete
+  it.
 - `garmin stats view`: one day's calories, resting HR, body battery and stress.
 - `garmin recovery view`: one day's training readiness, training status, recovery
   time and HRV status.
@@ -25,7 +27,8 @@ The first release.
   activities and FIT, GPX or TCX uploads, and recordings as files.
 - `garmin workout list`, `garmin workout view`, `garmin workout create`,
   `garmin workout edit` and `garmin workout delete`: the workout library, with
-  running and strength workouts.
+  running and strength workouts. A running workout can be written as a short step
+  string, such as `"warmup 10min; 5x(run 1km @4:50-5:10; recovery 2min)"`.
 - `garmin workout schedule`, `garmin workout unschedule` and
   `garmin workout calendar`: the workout calendar.
 - `garmin exercise list`: search the strength exercise catalog.
