@@ -1,10 +1,22 @@
 import json
+import sys
+import tempfile
+import uuid
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from garmin_cli.cli import main
+# Python runs src/**/__pycache__/x.pyc when x.py has the mtime, in whole seconds,
+# and the size it was compiled from. `mutmut apply`, an import and `git restore`
+# within one second leave a mutant there that keeps both, and the tests then ran
+# the mutant (#176). The tests compile src/ from source: they read bytecode from a
+# folder that does not exist and write none.
+sys.dont_write_bytecode = True
+sys.pycache_prefix = str(Path(tempfile.gettempdir()) / f"garmin-cli-{uuid.uuid4()}")
+
+from garmin_cli.cli import main  # noqa: E402
 
 
 class FakeClient:
