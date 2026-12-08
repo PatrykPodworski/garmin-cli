@@ -34,13 +34,14 @@ def goal_pace(value: str) -> int:
 
 def elevation_track(course: dict[str, Any], course_id: int) -> list[dict[str, Any]]:
     points: list[dict[str, Any]] = course.get("geoPoints") or []
-    if (
-        len(points) < 2
-        or any(point.get("elevation") is None for point in points)
-        or sum(map(great_circle, points, points[1:])) < 1
-    ):
+    if len(points) < 2 or any(point.get("elevation") is None for point in points):
         raise GarminCliError(
             f"Course {course_id} has no track with elevation, which PacePro needs.",
+            "Pick another course from 'garmin course list'.",
+        )
+    if sum(map(great_circle, points, points[1:])) < 1:
+        raise GarminCliError(
+            f"Course {course_id} has a track with no length, which PacePro needs.",
             "Pick another course from 'garmin course list'.",
         )
     return points

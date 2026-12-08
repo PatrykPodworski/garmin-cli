@@ -253,8 +253,6 @@ def test_pacepro_create_unknown_course_exits_1(
         [],
         [point(0.0)],
         [point(0.0), point(1000.0, None), point(2000.0)],
-        [point(0.0), point(0.0), point(0.0)],
-        [point(0.0), point(0.9)],
     ],
 )
 def test_pacepro_create_course_without_an_elevation_track_exits_1(
@@ -266,6 +264,24 @@ def test_pacepro_create_course_without_an_elevation_track_exits_1(
         1,
         "",
         "garmin: Course 111 has no track with elevation, which PacePro needs. Pick "
+        "another course from 'garmin course list'.\n",
+    )
+    assert [name for name, *_ in client.calls] == ["get_course"]
+
+
+@pytest.mark.parametrize(
+    "points",
+    [[point(0.0), point(0.0), point(0.0)], [point(0.0), point(0.9)]],
+)
+def test_pacepro_create_track_with_no_length_exits_1(
+    points: list[dict[str, Any]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = create_client({**COURSE, "geoPoints": points})
+
+    assert run(CREATE, client, capsys) == (
+        1,
+        "",
+        "garmin: Course 111 has a track with no length, which PacePro needs. Pick "
         "another course from 'garmin course list'.\n",
     )
     assert [name for name, *_ in client.calls] == ["get_course"]

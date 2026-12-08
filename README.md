@@ -1174,7 +1174,8 @@ Messages for status 1:
 | `course push <id>` course not found | `garmin: No course with ID <id>. Run 'garmin course list' to list IDs.` |
 | `course push --device <id>` device not found | `garmin: No device with ID <id>. Run 'garmin device list' to list IDs.` |
 | `pacepro create --course <id>` course not found | `garmin: No course with ID <id>. Run 'garmin course list' to list IDs.` |
-| `pacepro create` course without a track, or with a track under 1 m | `garmin: Course <id> has no track with elevation, which PacePro needs. Pick another course from 'garmin course list'.` |
+| `pacepro create` or `pacepro edit` course without a track, or a point without elevation | `garmin: Course <id> has no track with elevation, which PacePro needs. Pick another course from 'garmin course list'.` |
+| `pacepro create` or `pacepro edit` track under 1 m | `garmin: Course <id> has a track with no length, which PacePro needs. Pick another course from 'garmin course list'.` |
 | `pacepro create` or `pacepro edit` goal pace gives under 1 s | `garmin: Course <id> is too short for a goal pace of <M:SS> per km: the goal time rounds to 0 s. Give a slower --goal-pace or a --goal-time.` |
 | `pacepro edit <id>` plan not found | `garmin: No PacePro plan with ID <id>. Run 'garmin pacepro list' to list IDs.` |
 | `pacepro push <id>` plan not found | `garmin: No PacePro plan with ID <id>. Run 'garmin pacepro list' to list IDs.` |
