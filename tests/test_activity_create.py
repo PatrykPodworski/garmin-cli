@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from conftest import FakeClient, run_json
+from conftest import FakeClient, fail_after, run_json
 from garminconnect import Garmin, GarminConnectConnectionError
 from test_activities import activity_client
 
@@ -361,17 +361,27 @@ def test_activity_create_confirms_on_stderr(
     assert out.err == f'garmin: Created activity "{name}" (ID 101).\n'
 
 
-def test_activity_create_read_back_error_still_confirms(
-    capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize(
+    "read", ["get_activity", "get_activity_splits", "get_activity_hr_in_timezones"]
+)
+def test_activity_create_read_back_error_keeps_the_id(
+    read: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     client = add_client()
-    client.responses["get_activity"] = GarminConnectConnectionError("Server error")
+    fail_after(
+        client,
+        "create_manual_activity_from_json",
+        read,
+        GarminConnectConnectionError("Server error"),
+    )
 
     code, err = run_error([*ARGS, "--duration", "45"], client, capsys)
 
     assert code == 1
     assert err == (
         'garmin: Created activity "Strength Training" (ID 101).\n'
+        "garmin: Could not read activity 101 back. Run 'garmin activity view 101' "
+        "to see it; running this command again creates a second copy.\n"
         "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
         "Server error). Check your internet connection and try again.\n"
     )

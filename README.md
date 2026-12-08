@@ -383,7 +383,10 @@ with status 2 and suggests the closest one. `--start` is local
 Garmin estimates them, often far below its web form's value. `--name` defaults to the type, like `Strength Training`. The time zone
 is the machine's, from `TZ` or the `/etc/localtime` link; `--tz Europe/Warsaw`
 overrides it, and a machine without one exits with status 2 and asks for `--tz`.
-stderr gets `garmin: Created activity "Park run" (ID 1234567890).`
+stderr gets `garmin: Created activity "Park run" (ID 1234567890).` When the
+activity is created but reading it back fails, stderr adds `garmin: Could not read
+activity 1234567890 back. Run 'garmin activity view 1234567890' to see it; running
+this command again creates a second copy.`, then the cause, and the exit status is 1.
 
 `--file FILE` uploads a FIT, GPX or TCX file instead, for example an activity
 recorded by another app or device; `--file -` reads stdin. The file brings its own

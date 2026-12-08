@@ -106,7 +106,8 @@ garmin device list                      # devices on the account: id, name, mode
   type, start and duration the user gave you, or with `--file` for a file the user
   asked you to upload. After a failed run, check `garmin activity list` before
   retrying, so the activity is not created twice. A file Garmin already has exits 1
-  and names the existing activity's ID.
+  and names the existing activity's ID. `Could not read activity ID back` means the
+  activity exists: run `garmin activity view ID` instead of creating it again.
 - `garmin activity delete` deletes without asking and cannot be undone. Run it only
   for an activity the user asked you to delete. When the user names the activity by
   date or name instead of ID, look up its ID with `garmin activity list`, run

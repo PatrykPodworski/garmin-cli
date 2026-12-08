@@ -106,7 +106,17 @@ def create_activity(args: argparse.Namespace, connect: Connect) -> Any:
     activity_id = created["activityId"]
     print(f'garmin: Created activity "{name}" (ID {activity_id}).', file=sys.stderr)
     shown = argparse.Namespace(id=str(activity_id), raw=False)
-    return activity(shown, lambda: client)
+    try:
+        return activity(shown, lambda: client)
+    except Exception:
+        # `main` reports the cause on the next line.
+        print(
+            f"garmin: Could not read activity {activity_id} back. Run 'garmin "
+            f"activity view {activity_id}' to see it; running this command again "
+            "creates a second copy.",
+            file=sys.stderr,
+        )
+        raise
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
