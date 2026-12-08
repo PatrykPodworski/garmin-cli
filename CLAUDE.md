@@ -122,6 +122,11 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request and push to `ma
 - `uv run zizmor .github`
 - `uv run python scripts/check_adrs.py`
 
+`.github/workflows/release.yml` runs on a `v*` tag push and fails when the tag does
+not match the `pyproject.toml` version or `CHANGELOG.md` has no entry for it. The
+release steps are in `README.md` under Release; a tag or GitHub release needs
+Patryk's yes (#197).
+
 ## Mutation testing
 
 Pull requests do not run `mutmut`. `.github/workflows/mutation.yml` runs it on `main`

@@ -9,9 +9,10 @@ courses, and read, create, edit, delete and send PacePro plans. Scripts, agents 
 ## Install
 
 ```sh
-uv tool install git+https://github.com/PatrykPodworski/garmin-cli
+uv tool install git+https://github.com/PatrykPodworski/garmin-cli@v1.0.0
 ```
 
+The `v1.0.0` tag exists from the 1.0 release on.
 This puts `garmin` on your `PATH`. From a clone, run it with `uv run garmin` instead.
 `garmin --version` prints the installed version.
 
@@ -1195,3 +1196,33 @@ uv run zizmor .github
 ```
 
 Test and fixture rules are in [CLAUDE.md](CLAUDE.md).
+
+## Release
+
+A release is a `vX.Y.Z` tag and a GitHub release whose notes are the version's
+[CHANGELOG.md](CHANGELOG.md) entry. Patryk says yes before each tag and release.
+
+1. In a pull request for the release issue:
+   - Run `uv version X.Y.Z`. It sets `version` in `pyproject.toml` and updates
+     `uv.lock`.
+   - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add
+     an empty `## [Unreleased]` above it, and update the links at the bottom.
+2. After the pull request merges, tag the merge commit on `main` and push the tag:
+
+   ```sh
+   git switch main && git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+3. The `Release tag` workflow (`.github/workflows/release.yml`) fails when the tag is
+   not `v` plus the `pyproject.toml` version, or when `CHANGELOG.md` has no dated
+   `## [X.Y.Z]` entry. If it fails, delete the tag with
+   `git push origin :refs/tags/vX.Y.Z` and `git tag -d vX.Y.Z`, fix the version or the
+   changelog in a new pull request, and start again at step 2.
+4. When the workflow passes, create the release from the changelog entry:
+
+   ```sh
+   awk '/^## \[X.Y.Z\]/ {f = 1; next} /^## \[/ || /^\[.*\]: / {f = 0} f' CHANGELOG.md > temp/notes.md
+   gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file temp/notes.md
+   ```
