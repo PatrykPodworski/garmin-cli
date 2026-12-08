@@ -7,6 +7,8 @@ The release steps are in [README.md](README.md#release).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 The first release.
 
 ### Added
@@ -47,4 +49,5 @@ The first release.
   [README.md](README.md#output-and-exit-codes) describes.
 - `skills/garmin/SKILL.md`: a skill that tells agents when and how to call `garmin`.
 
-[Unreleased]: https://github.com/PatrykPodworski/garmin-cli/commits/main
+[Unreleased]: https://github.com/PatrykPodworski/garmin-cli/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/PatrykPodworski/garmin-cli/releases/tag/v1.0.0
