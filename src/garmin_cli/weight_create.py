@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from garmin_cli.client import Connect
+from garmin_cli.dates import local_time, minute_text
 from garmin_cli.output import note
 
 
@@ -25,19 +26,10 @@ def weight_unit(value: str) -> str:
     return value
 
 
-def local_time(value: str) -> str:
-    try:
-        return datetime.strptime(value, "%Y-%m-%d %H:%M").isoformat()
-    except ValueError:
-        raise argparse.ArgumentTypeError(
-            f"Invalid --at '{value}'. Use 'YYYY-MM-DD HH:MM' in local time."
-        ) from None
-
-
 def create_weight(args: argparse.Namespace, connect: Connect) -> Any:
     at = args.at or datetime.now().replace(second=0, microsecond=0).isoformat()
     created = connect().add_weigh_in(args.weight, args.unit, at)
-    note(f"Logged weight {args.weight:g} {args.unit} at {at[:16].replace('T', ' ')}.")
+    note(f"Logged weight {args.weight:g} {args.unit} at {minute_text(at)}.")
     if created is not None:
         return created
     # Garmin answers the POST with no body, so print what was logged.

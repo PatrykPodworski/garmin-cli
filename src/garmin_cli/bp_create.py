@@ -4,9 +4,9 @@ from datetime import datetime
 from typing import Any
 
 from garmin_cli.client import Connect
+from garmin_cli.dates import local_time, minute_text
 from garmin_cli.health import bp_readings, bp_record
 from garmin_cli.output import note
-from garmin_cli.weight_create import local_time
 
 
 def whole_number(name: str, low: int, high: int) -> Callable[[str], int]:
@@ -39,7 +39,7 @@ def create_bp(args: argparse.Namespace, connect: Connect) -> Any:
     pulse = "" if args.pulse is None else f", pulse {args.pulse},"
     note(
         f"Logged blood pressure {args.systolic}/{args.diastolic}{pulse} "
-        f"at {at[:16].replace('T', ' ')}."
+        f"at {minute_text(at)}."
     )
     # The POST answer has no `version`, the reading's ID; the stored reading has.
     day = at[:10]

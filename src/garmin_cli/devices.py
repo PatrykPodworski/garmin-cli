@@ -21,12 +21,25 @@ def summarize(raw: dict[str, Any]) -> dict[str, Any]:
     return compact(summary)
 
 
-def find_device(client: GarminClient, device_id: int) -> dict[str, Any]:
-    """The account's device with this ID; Garmin has no call for one device."""
+def device_name(client: GarminClient, device_id: int) -> str | None:
+    """The display name of the account's device with this ID; Garmin has no call
+    for one device."""
     for device in client.get_devices():
         if device.get("deviceId") == device_id:
-            return device
+            return device.get("displayName") or device.get("productDisplayName")
     raise GarminCliError(f"No device with ID {device_id}.", LIST_IDS)
+
+
+def add_push_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--device",
+        type=device_id,
+        required=True,
+        help="device ID from 'garmin device list'",
+    )
+    parser.add_argument(
+        "--raw", action="store_true", help="print Garmin's answer to the push"
+    )
 
 
 def device_list(args: argparse.Namespace, connect: Connect) -> Any:

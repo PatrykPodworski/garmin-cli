@@ -61,6 +61,12 @@ def read_strength(args: argparse.Namespace) -> dict[str, Any]:
         fail(f"{error.where} in {source_of(args)} {error.problem}")
 
 
+def read_file(args: argparse.Namespace) -> dict[str, Any]:
+    """The workout in --file: a strength workout file with --strength, else
+    Garmin's workout JSON."""
+    return read_strength(args) if args.strength else read_workout(args)
+
+
 def check_strength(args: argparse.Namespace) -> None:
     if args.strength and args.file is None:
         args.parser.fail(
@@ -75,7 +81,7 @@ def create_input(args: argparse.Namespace) -> dict[str, Any]:
     if args.file is not None:
         if args.name is not None:
             args.parser.fail(f"Give either NAME and STEPS or --file, not both. {see}")
-        return read_strength(args) if args.strength else read_workout(args)
+        return read_file(args)
     if args.name is None:
         args.parser.fail(
             f"Missing NAME and STEPS, or --file, for '{args.parser.prog}'. {see}"

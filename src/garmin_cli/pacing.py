@@ -70,11 +70,9 @@ def pace_factor(grade: float) -> float:
     )
 
 
-def compute_splits(
-    geo_points: list[Point], summary: dict[str, Any]
-) -> list[dict[str, Any]]:
+def compute_splits(geo_points: list[Point], goal_time: int) -> list[dict[str, Any]]:
     """The plan's km splits in the shape Garmin stores them, from the course's track
-    points (latitude, longitude, elevation, distance) and the plan's goalTime."""
+    points (latitude, longitude, elevation, distance) and the goal time in s."""
     stored = [point["distance"] for point in geo_points]
     # Garmin's splits end at the great-circle length of the track, a little short of
     # the stored course distance. The split points sit on the stored distances, but
@@ -95,7 +93,7 @@ def compute_splits(
     result: list[dict[str, Any]] = []
     elapsed = 0.0
     for start, end, factor in splits:
-        speed = effort / (summary["goalTime"] * factor)
+        speed = effort / (goal_time * factor)
         elapsed += (end - start) / speed
         result.append(
             {
@@ -130,5 +128,5 @@ def km_plan(
     }
     return {
         "paceBandSummary": summary,
-        "paceBandSplits": compute_splits(geo_points, summary),
+        "paceBandSplits": compute_splits(geo_points, goal_time),
     }

@@ -3,6 +3,7 @@ from typing import Any
 
 from garmin_cli.activities import add_activity_id, fetch_activity
 from garmin_cli.client import Connect
+from garmin_cli.dates import minute_text
 from garmin_cli.output import delete_or_preview
 
 
@@ -13,7 +14,7 @@ def delete_activity(args: argparse.Namespace, connect: Connect) -> Any:
     start = (summary.get("summaryDTO") or {}).get("startTimeLocal")
     what = f'"{name}"' if name is not None else f"activity {args.id}"
     if start:
-        what += f" ({start[:16].replace('T', ' ')})"
+        what += f" ({minute_text(start)})"
     return delete_or_preview(
         args.dry_run, what, int(args.id), lambda: client.delete_activity(args.id)
     )

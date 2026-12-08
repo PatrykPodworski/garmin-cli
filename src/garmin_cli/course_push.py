@@ -3,14 +3,14 @@ from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.courses import add_course_id, fetch_course
-from garmin_cli.devices import device_id, find_device
+from garmin_cli.devices import add_push_arguments, device_name
 from garmin_cli.output import compact, note
 
 
 def push_course(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     course = fetch_course(client, args.id)
-    device = find_device(client, args.device)
+    device = device_name(client, args.device)
     name = course.get("courseName")
     # garminconnect sends workouts with `push_workout_to_device` but has no call
     # for courses. This is the same device message with the course fields of
@@ -33,9 +33,8 @@ def push_course(args: argparse.Namespace, connect: Connect) -> Any:
         ],
         api=True,
     )
-    device_name = device.get("displayName") or device.get("productDisplayName")
     note(
-        f'Queued course "{name}" (ID {args.id}) for device "{device_name}" '
+        f'Queued course "{name}" (ID {args.id}) for device "{device}" '
         f"(ID {args.device}). The watch gets it on its next sync."
     )
     if args.raw:
@@ -45,7 +44,7 @@ def push_course(args: argparse.Namespace, connect: Connect) -> Any:
         "course_id": args.id,
         "course": name,
         "device_id": args.device,
-        "device": device_name,
+        "device": device,
         "message_id": message.get("messageId"),
     }
     return compact(sent)
@@ -61,13 +60,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin course push 1234567 --device 3456789012",
     )
     add_course_id(push_parser)
-    push_parser.add_argument(
-        "--device",
-        type=device_id,
-        required=True,
-        help="device ID from 'garmin device list'",
-    )
-    push_parser.add_argument(
-        "--raw", action="store_true", help="print Garmin's answer to the push"
-    )
+    add_push_arguments(push_parser)
     push_parser.set_defaults(run=push_course)

@@ -10,6 +10,15 @@ LOCALTIME = Path("/etc/localtime")
 DATE_WORDS = "today | yesterday | tomorrow | YYYY-MM-DD"
 
 
+def _strptime(value: str, fmt: str, message: str) -> datetime:
+    """`value` read with `fmt`; an argparse error with `message` when it does not
+    match."""
+    try:
+        return datetime.strptime(value, fmt)
+    except ValueError:
+        raise argparse.ArgumentTypeError(message) from None
+
+
 def parse_date(value: str) -> date:
     if value == "today":
         return date.today()
@@ -17,12 +26,11 @@ def parse_date(value: str) -> date:
         return date.today() - timedelta(days=1)
     if value == "tomorrow":
         return date.today() + timedelta(days=1)
-    try:
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    except ValueError:
-        raise argparse.ArgumentTypeError(
-            f"Invalid date '{value}'. Use today, yesterday, tomorrow or YYYY-MM-DD."
-        ) from None
+    return _strptime(
+        value,
+        "%Y-%m-%d",
+        f"Invalid date '{value}'. Use today, yesterday, tomorrow or YYYY-MM-DD.",
+    ).date()
 
 
 def wall_clock(timestamp_ms: int) -> datetime:
@@ -46,22 +54,32 @@ def sleep_window(wake_up: date, start: time, end: time) -> tuple[datetime, datet
 
 
 def parse_time(value: str) -> time:
-    try:
-        return datetime.strptime(value, "%H:%M").time()
-    except ValueError:
-        raise argparse.ArgumentTypeError(
-            f"Invalid time '{value}'. Use HH:MM, for example 23:10."
-        ) from None
+    return _strptime(
+        value, "%H:%M", f"Invalid time '{value}'. Use HH:MM, for example 23:10."
+    ).time()
 
 
 def parse_datetime(value: str) -> datetime:
-    try:
-        return datetime.strptime(value, "%Y-%m-%d %H:%M")
-    except ValueError:
-        raise argparse.ArgumentTypeError(
-            f"Invalid time '{value}'. Use 'YYYY-MM-DD HH:MM', "
-            "for example '2026-07-05 18:30'."
-        ) from None
+    return _strptime(
+        value,
+        "%Y-%m-%d %H:%M",
+        f"Invalid time '{value}'. Use 'YYYY-MM-DD HH:MM', "
+        "for example '2026-07-05 18:30'.",
+    )
+
+
+def local_time(value: str) -> str:
+    """The --at time of a weigh-in or reading, as an ISO timestamp."""
+    return _strptime(
+        value,
+        "%Y-%m-%d %H:%M",
+        f"Invalid --at '{value}'. Use 'YYYY-MM-DD HH:MM' in local time.",
+    ).isoformat()
+
+
+def minute_text(iso: str) -> str:
+    """`2026-07-05T07:30:00` -> `2026-07-05 07:30`."""
+    return iso[:16].replace("T", " ")
 
 
 def local_time_zone() -> str | None:

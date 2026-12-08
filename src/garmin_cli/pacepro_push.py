@@ -2,16 +2,16 @@ import argparse
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.devices import device_id, find_device
+from garmin_cli.devices import add_push_arguments, device_name
 from garmin_cli.output import compact, note
-from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path
+from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_name, plan_path
 
 
 def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     plan = fetch_plan(client, args.id)
-    device = find_device(client, args.device)
-    name = (plan.get("paceBandSummary") or {}).get("name")
+    device = device_name(client, args.device)
+    name = plan_name(plan)
     # garminconnect has no send call; this is the website's request. Garmin
     # answers 204 with no body, which garminconnect returns as `{}`.
     answer = client.client.post(
@@ -22,9 +22,8 @@ def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
         if name is not None
         else f"PacePro plan {args.id}"
     )
-    device_name = device.get("displayName") or device.get("productDisplayName")
     note(
-        f'Queued {what} for device "{device_name}" (ID {args.device}). '
+        f'Queued {what} for device "{device}" (ID {args.device}). '
         "The watch gets it on its next sync."
     )
     if args.raw:
@@ -33,7 +32,7 @@ def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
         "plan_id": args.id,
         "plan": name,
         "device_id": args.device,
-        "device": device_name,
+        "device": device,
     }
     return compact(sent)
 
@@ -49,13 +48,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin pacepro push 7654321 --device 3456789012",
     )
     add_pacepro_id(push_parser)
-    push_parser.add_argument(
-        "--device",
-        type=device_id,
-        required=True,
-        help="device ID from 'garmin device list'",
-    )
-    push_parser.add_argument(
-        "--raw", action="store_true", help="print Garmin's answer to the push"
-    )
+    add_push_arguments(push_parser)
     push_parser.set_defaults(run=push_plan)
