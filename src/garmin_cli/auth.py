@@ -1,8 +1,9 @@
 import argparse
 import os
 import subprocess
+import sys
 import tempfile
-from typing import cast
+from typing import Any, cast
 
 from garminconnect import (
     Garmin,
@@ -10,6 +11,7 @@ from garminconnect import (
     GarminConnectConnectionError,
     GarminConnectTooManyRequestsError,
 )
+from garminconnect.client import token_file_path
 
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
@@ -148,6 +150,57 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
     return {"tokenstore": tokenstore_name()}
 
 
+def status(_args: argparse.Namespace, connect: Connect) -> dict[str, Any]:
+    client = connect()
+    return {
+        "logged_in": True,
+        "display_name": client.display_name,
+        "full_name": client.full_name or None,
+        "tokenstore": tokenstore_name(),
+    }
+
+
+def logout(args: argparse.Namespace, _connect: Connect) -> dict[str, Any]:
+    name = tokenstore_name()
+    if holds_token_json(tokenstore()):
+        raise GarminCliError(
+            "GARMINTOKENS holds the token JSON itself, so 'garmin auth logout' has no "
+            "saved login to delete.",
+            "Unset GARMINTOKENS to stop using that login.",
+        )
+    try:
+        # The same file garminconnect saves to, with its symlink checks.
+        path = token_file_path(tokenstore())
+    except ValueError:
+        raise GarminCliError(
+            f"garmin-cli does not use {name}: it is a symlink or in another user's "
+            "home folder.",
+            "Point GARMINTOKENS at a token folder of your own.",
+        ) from None
+    if not path.is_file():
+        raise GarminCliError(
+            f"No saved login in {name}.",
+            "Check the path in GARMINTOKENS."
+            if "GARMINTOKENS" in os.environ
+            else "Set GARMINTOKENS if the login is saved elsewhere.",
+        )
+    if args.dry_run:
+        print(f"garmin: Would delete the saved login in {name}.", file=sys.stderr)
+        return {"tokenstore": name, "would_delete": True}
+    try:
+        path.unlink()
+    except OSError as error:
+        raise GarminCliError(
+            f"Could not delete the saved login in {name} ({error.strerror}).",
+            "Make sure you can write there, then run 'garmin auth logout' again.",
+        ) from None
+    print(
+        f"garmin: Deleted the saved login in {name}. The Keychain password stays.",
+        file=sys.stderr,
+    )
+    return {"tokenstore": name, "deleted": True}
+
+
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     login_parser = commands.add_parser(
         "login",
@@ -159,3 +212,25 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin auth login",
     )
     login_parser.set_defaults(run=login)
+    status_parser = commands.add_parser(
+        "status",
+        help="check the saved login and show the account it belongs to",
+        description="Logs in with the saved tokens in ~/.garminconnect or the "
+        "GARMINTOKENS path and prints the account's display name and full name. "
+        "Exits 0 when the saved login works and 1 when it is missing or expired.",
+        epilog="example:\n  garmin auth status",
+    )
+    status_parser.set_defaults(run=status)
+    logout_parser = commands.add_parser(
+        "logout",
+        help="delete the saved tokens, keep the Keychain password",
+        description="Deletes the saved login (garmin_tokens.json) from "
+        "~/.garminconnect or the GARMINTOKENS path without asking. Other files in "
+        "the folder and the Keychain password stay. --dry-run shows what would be "
+        "deleted.",
+        epilog="example:\n  garmin auth logout --dry-run",
+    )
+    logout_parser.add_argument(
+        "--dry-run", action="store_true", help="check the saved login, delete nothing"
+    )
+    logout_parser.set_defaults(run=logout)

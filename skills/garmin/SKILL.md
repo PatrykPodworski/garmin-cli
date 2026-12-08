@@ -1,6 +1,6 @@
 ---
 name: garmin
-description: Use when the user asks about their Garmin data — workouts (runs, rides), sleep or sleep score, weight, body fat, blood pressure, calories burned, resting heart rate, body battery, stress, training readiness, training status, training load, recovery time or HRV status — or asks to adjust a night's sleep times, log or delete a weigh-in, log or delete a blood pressure reading, add a manual activity, upload a FIT, GPX or TCX activity file, delete an activity, download an activity as a FIT or GPX file, find a workout in their workout library, create or change a structured running workout, create a strength workout with exercises, sets, reps and weights, look up a strength exercise name, delete a workout, put a workout on their calendar, take it off or see what is scheduled, save a GPX file as a course, list or look up their courses, rename a course or change its privacy, send a course to their watch, delete a course, list, look up or delete their PacePro pacing plans, create a PacePro plan from a course, rename a PacePro plan or change its goal time or pace, send a PacePro plan to their watch, or list their devices.
+description: Use when the user asks about their Garmin data — workouts (runs, rides), sleep or sleep score, weight, body fat, blood pressure, calories burned, resting heart rate, body battery, stress, training readiness, training status, training load, recovery time or HRV status — or asks to adjust a night's sleep times, log or delete a weigh-in, log or delete a blood pressure reading, add a manual activity, upload a FIT, GPX or TCX activity file, delete an activity, download an activity as a FIT or GPX file, find a workout in their workout library, create or change a structured running workout, create a strength workout with exercises, sets, reps and weights, look up a strength exercise name, delete a workout, put a workout on their calendar, take it off or see what is scheduled, save a GPX file as a course, list or look up their courses, rename a course or change its privacy, send a course to their watch, delete a course, list, look up or delete their PacePro pacing plans, create a PacePro plan from a course, rename a PacePro plan or change its goal time or pace, send a PacePro plan to their watch, list their devices, check whether they are logged in to Garmin, or log out.
 ---
 
 # garmin
@@ -21,6 +21,10 @@ The user logs in, not you. A command that exits 1 with `Not logged in` means
 the saved login is missing or expired: ask the user to run `garmin auth login` in their
 own terminal, because it reads their Keychain password and may ask for an MFA code.
 Leave the token folder (`~/.garminconnect` or `$GARMINTOKENS`) unread.
+`garmin auth status` checks the saved login without reading data: exit 0 prints the
+account's `display_name` and `full_name`, exit 1 with `Not logged in` means the user
+must log in. Run `garmin auth logout` only when the user asks to log out: it deletes the
+saved tokens, so every command fails until the user runs `garmin auth login` again.
 
 `garmin --version` prints the installed version; include it when you report a bug.
 

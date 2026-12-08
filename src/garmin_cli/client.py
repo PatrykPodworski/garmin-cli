@@ -34,6 +34,8 @@ class GarminClient(Protocol):
     """The `garminconnect.Garmin` methods the subcommands call."""
 
     client: HttpClient
+    display_name: str | None
+    full_name: str | None
 
     def connectapi(
         self, _path: str, /, *, params: dict[str, str] | None = None
