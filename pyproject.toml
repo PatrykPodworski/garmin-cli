@@ -59,8 +59,9 @@ fail_under = 90
 paths = ["src", "tests"]
 min_confidence = 60
 # Keyword parameters of the client protocols; vulture does not count keyword
-# arguments at call sites as uses.
-ignore_names = ["activitytype", "api"]
+# arguments at call sites as uses. tests/conftest.py sets two sys flags that the
+# import system reads.
+ignore_names = ["activitytype", "api", "dont_write_bytecode", "pycache_prefix"]
 
 [tool.mutmut]
 source_paths = ["src/"]
