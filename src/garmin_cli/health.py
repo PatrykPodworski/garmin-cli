@@ -2,6 +2,7 @@ import argparse
 from datetime import date
 from typing import Any
 
+from garmin_cli.arguments import add_raw_argument
 from garmin_cli.client import Connect
 from garmin_cli.dates import add_range_arguments, check_range, wall_clock
 
@@ -79,7 +80,5 @@ def register(
             epilog=f"example:\n  garmin {noun} list --from 2026-07-01 --to 2026-07-05",
         )
         add_range_arguments(list_parser, date.today())
-        list_parser.add_argument(
-            "--raw", action="store_true", help="print the full Garmin response"
-        )
+        add_raw_argument(list_parser)
         list_parser.set_defaults(run=run, parser=list_parser)

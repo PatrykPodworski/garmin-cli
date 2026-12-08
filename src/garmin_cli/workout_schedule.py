@@ -4,8 +4,8 @@ from datetime import date
 from typing import Any
 
 from garmin_cli.client import Connect, GarminClient
-from garmin_cli.dates import parse_date
-from garmin_cli.workouts import fetch_workout, workout_id
+from garmin_cli.dates import DATE_WORDS, parse_date
+from garmin_cli.workouts import add_workout_id, fetch_workout
 
 
 def schedule(
@@ -41,10 +41,6 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "calendar. The watch gets it on its next sync.",
         epilog="example:\n  garmin workout schedule 987654321 2026-07-10",
     )
-    schedule_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workout list'"
-    )
-    schedule_parser.add_argument(
-        "date", type=parse_date, help="today | yesterday | tomorrow | YYYY-MM-DD"
-    )
+    add_workout_id(schedule_parser)
+    schedule_parser.add_argument("date", type=parse_date, help=DATE_WORDS)
     schedule_parser.set_defaults(run=schedule_workout)

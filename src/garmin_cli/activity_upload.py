@@ -9,8 +9,8 @@ from xml.etree import ElementTree
 from garminconnect import GarminConnectConnectionError
 
 from garmin_cli.activities import activity
+from garmin_cli.arguments import local_name, source_of
 from garmin_cli.client import Connect
-from garmin_cli.course_create import local_name, source_of
 from garmin_cli.errors import GarminCliError
 
 XML_FORMATS = {"gpx": "gpx", "TrainingCenterDatabase": "tcx"}

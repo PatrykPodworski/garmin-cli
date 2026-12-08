@@ -4,20 +4,14 @@ from typing import Any
 
 from garminconnect import GarminConnectNotFoundError
 
+from garmin_cli.arguments import positive_id
 from garmin_cli.client import Connect
 from garmin_cli.errors import GarminCliError
 
 LISTING = "Run 'garmin workout calendar' to list schedule IDs."
 
 
-def schedule_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"Invalid schedule ID '{value}'. {LISTING}")
-    return number
+schedule_id = positive_id("schedule", LISTING)
 
 
 def unschedule_workout(args: argparse.Namespace, connect: Connect) -> Any:

@@ -7,7 +7,7 @@ from garmin_cli.client import Connect
 from garmin_cli.course_create import privacy
 from garmin_cli.courses import (
     PRIVACY,
-    course_id,
+    add_course_id,
     course_write,
     fetch_course,
     summarize,
@@ -45,9 +45,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin course edit 1234567 --name 'Hill repeats' "
         "--privacy public",
     )
-    edit_parser.add_argument(
-        "id", type=course_id, help="course ID from 'garmin course list'"
-    )
+    add_course_id(edit_parser)
     edit_parser.add_argument("--name", type=nonblank_name, help="new course name")
     edit_parser.add_argument("--privacy", type=privacy, help="private or public")
     edit_parser.set_defaults(run=edit_course, parser=edit_parser)

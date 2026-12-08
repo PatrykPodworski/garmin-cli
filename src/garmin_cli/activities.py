@@ -15,6 +15,7 @@ from garminconnect import (
     GarminConnectNotFoundError,
 )
 
+from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.dates import add_range_arguments, check_range
 from garmin_cli.errors import ISSUES, GarminCliError, client_error
@@ -42,6 +43,7 @@ PAGE = 1000
 # The page garminconnect's `get_activities_by_date` asks for, like the web app.
 DATE_PAGE = 20
 SEARCH = "/activitylist-service/activities/search/activities"
+LIST_IDS = "Run 'garmin activity list' to list IDs."
 
 # `fit` is Garmin's original upload, a zip that holds one file.
 DOWNLOAD_FORMATS = {
@@ -53,18 +55,6 @@ DOWNLOAD_FORMATS = {
 }
 
 
-def positive_int(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(
-            f"Invalid --limit '{value}'. Use a whole number of 1 or more."
-        )
-    return number
-
-
 def nonblank_name(value: str) -> str:
     if not value.strip():
         raise argparse.ArgumentTypeError(
@@ -73,16 +63,17 @@ def nonblank_name(value: str) -> str:
     return value.strip()
 
 
+activity_number = positive_id("activity", LIST_IDS)
+
+
 def activity_id(value: str) -> str:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(
-            f"Invalid activity ID '{value}'. Run 'garmin activity list' to list IDs."
-        )
-    return str(number)
+    return str(activity_number(value))
+
+
+def add_activity_id(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "id", type=activity_id, help="activity ID from 'garmin activity list'"
+    )
 
 
 def download_format(value: str) -> str:
@@ -289,15 +280,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     )
     add_range_arguments(list_parser, None)
     list_parser.add_argument("--type", help="running, cycling, swimming, ...")
-    list_parser.add_argument(
-        "--limit",
-        type=positive_int,
-        default=20,
-        help="max activities to return (default: 20)",
-    )
-    list_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_limit_argument(list_parser, "activities")
+    add_raw_argument(list_parser)
     list_parser.set_defaults(run=activities, parser=list_parser)
     view_parser = commands.add_parser(
         "view",
@@ -305,12 +289,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="One activity by its ID, with its laps and heart rate zones.",
         epilog="example:\n  garmin activity view 1234567890",
     )
-    view_parser.add_argument(
-        "id", type=activity_id, help="activity ID from 'garmin activity list'"
-    )
-    view_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_activity_id(view_parser)
+    add_raw_argument(view_parser)
     view_parser.set_defaults(run=activity)
     download_parser = commands.add_parser(
         "download",
@@ -320,9 +300,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin activity download 1234567890 --format gpx --output "
         "run.gpx",
     )
-    download_parser.add_argument(
-        "id", type=activity_id, help="activity ID from 'garmin activity list'"
-    )
+    add_activity_id(download_parser)
     download_parser.add_argument(
         "--format",
         type=download_format,

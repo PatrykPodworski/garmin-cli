@@ -4,7 +4,7 @@ from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.devices import device_id, find_device
-from garmin_cli.pacepro import fetch_plan, plan_id, plan_path
+from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path
 
 
 def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
@@ -49,9 +49,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "watch too; push it with 'garmin course push' if it does not arrive.",
         epilog="example:\n  garmin pacepro push 7654321 --device 3456789012",
     )
-    push_parser.add_argument(
-        "id", type=plan_id, help="plan ID from 'garmin pacepro list'"
-    )
+    add_pacepro_id(push_parser)
     push_parser.add_argument(
         "--device",
         type=device_id,

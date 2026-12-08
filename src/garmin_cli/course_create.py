@@ -7,6 +7,7 @@ from typing import Any, NoReturn
 from xml.etree import ElementTree
 
 from garmin_cli.activities import nonblank_name, require_type
+from garmin_cli.arguments import local_name, source_of
 from garmin_cli.client import Connect
 from garmin_cli.courses import PRIVACY, summarize
 from garmin_cli.errors import GarminCliError
@@ -51,15 +52,6 @@ def privacy(value: str) -> str:
             f"Invalid --privacy '{value}'. Use private or public."
         )
     return value
-
-
-def source_of(args: argparse.Namespace) -> str:
-    return "stdin" if args.file == "-" else f"'{args.file}'"
-
-
-def local_name(tag: str) -> str:
-    """`{http://www.topografix.com/GPX/1/1}trkpt` -> `trkpt`."""
-    return tag.rpartition("}")[2]
 
 
 def read_gpx(args: argparse.Namespace) -> bytes:

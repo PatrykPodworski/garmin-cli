@@ -2,22 +2,14 @@ import argparse
 import sys
 from typing import Any
 
+from garmin_cli.arguments import positive_id
 from garmin_cli.client import Connect
-from garmin_cli.dates import parse_date, wall_clock
+from garmin_cli.dates import DATE_WORDS, parse_date, wall_clock
 from garmin_cli.errors import GarminCliError
 
-
-def weigh_in_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(
-            f"Invalid weigh-in ID '{value}'. "
-            "Run 'garmin weight list --from DATE --to DATE' to list IDs."
-        )
-    return number
+weigh_in_id = positive_id(
+    "weigh-in", "Run 'garmin weight list --from DATE --to DATE' to list IDs."
+)
 
 
 def delete_weight(args: argparse.Namespace, connect: Connect) -> Any:
@@ -64,7 +56,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--date",
         required=True,
         type=parse_date,
-        help="date of the weigh-in: today | yesterday | tomorrow | YYYY-MM-DD",
+        help=f"date of the weigh-in: {DATE_WORDS}",
     )
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the weigh-in, delete nothing"

@@ -7,7 +7,7 @@ from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
 from garmin_cli.steps import RUNNING, parse_steps
 from garmin_cli.workout_create import check_strength, read_strength, read_workout
-from garmin_cli.workouts import describe, fetch_workout, workout_id, workout_name
+from garmin_cli.workouts import add_workout_id, describe, fetch_workout, workout_name
 
 # Garmin's estimates for the old steps; a workout with new steps goes without, as a
 # new one does.
@@ -99,9 +99,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin workout edit 987654321 --steps 'warmup 15min; "
         "5x(run 1km @4:10-4:20; recovery 2min); cooldown 10min'",
     )
-    edit_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workout list'"
-    )
+    add_workout_id(edit_parser)
     edit_parser.add_argument(
         "--steps",
         type=parse_steps,

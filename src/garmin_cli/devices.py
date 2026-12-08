@@ -1,20 +1,14 @@
 import argparse
 from typing import Any
 
+from garmin_cli.arguments import add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
 
 LIST_IDS = "Run 'garmin device list' to list IDs."
 
 
-def device_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"Invalid device ID '{value}'. {LIST_IDS}")
-    return number
+device_id = positive_id("device", LIST_IDS)
 
 
 def summarize(raw: dict[str, Any]) -> dict[str, Any]:
@@ -47,7 +41,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "the ID that 'garmin course push --device' takes.",
         epilog="example:\n  garmin device list",
     )
-    list_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_raw_argument(list_parser)
     list_parser.set_defaults(run=device_list)

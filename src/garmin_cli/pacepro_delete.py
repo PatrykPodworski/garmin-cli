@@ -3,7 +3,7 @@ import sys
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.pacepro import fetch_plan, plan_id, plan_path
+from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path
 
 
 def delete_plan(args: argparse.Namespace, connect: Connect) -> Any:
@@ -29,9 +29,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--dry-run shows what would be deleted.",
         epilog="example:\n  garmin pacepro delete 7654321 --dry-run",
     )
-    delete_parser.add_argument(
-        "id", type=plan_id, help="plan ID from 'garmin pacepro list'"
-    )
+    add_pacepro_id(delete_parser)
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the plan, delete nothing"
     )
