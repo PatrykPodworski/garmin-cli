@@ -9,8 +9,8 @@ from garmin_cli.steps import RUNNING, parse_steps
 from garmin_cli.workout_create import check_strength, read_file
 from garmin_cli.workouts import add_workout_id, describe, fetch_workout, workout_name
 
-# Garmin's estimates for the old steps; a workout with new steps goes without, as a
-# new one does.
+# Garmin's estimates for the old steps; new steps bring their own duration estimate
+# when `parse_steps` can compute one.
 ESTIMATES = ("estimatedDurationInSecs", "estimatedDistanceInMeters")
 
 

@@ -184,6 +184,7 @@ def test_workout_edit_steps_replace_the_steps_and_keep_the_rest(
         and not key.startswith("estimated")
     }
     assert sent == {**kept, **parse_steps(STEPS)}
+    assert sent.get("estimatedDurationInSecs") == 3375
 
 
 def test_workout_edit_name_keeps_the_steps(
@@ -213,6 +214,8 @@ def test_workout_edit_steps_and_name(capsys: pytest.CaptureFixture[str]) -> None
     sent = client.calls[1][1][1]
     assert (code, sent["workoutName"]) == (0, "Hills")
     assert sent["workoutSegments"] == parse_steps("run 5km")["workoutSegments"]
+    # DETAIL's estimate is for the old steps; 5 km without a pace has none.
+    assert "estimatedDurationInSecs" not in sent
 
 
 def test_workout_edit_steps_unknown_id_exits_1_without_update(

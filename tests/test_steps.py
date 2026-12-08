@@ -48,13 +48,15 @@ def step(order: int, kind: str, **fields: Any) -> dict[str, Any]:
     }
 
 
-def workout(*steps: dict[str, Any]) -> dict[str, Any]:
+def workout(*steps: dict[str, Any], seconds: int | None = None) -> dict[str, Any]:
+    estimate = {} if seconds is None else {"estimatedDurationInSecs": seconds}
     return {
         "workoutName": "Easy Intervals",
         "sportType": RUNNING,
         "workoutSegments": [
             {"segmentOrder": 1, "sportType": RUNNING, "workoutSteps": list(steps)}
         ],
+        **estimate,
     }
 
 
@@ -120,6 +122,7 @@ def test_steps_full_example_payload(capsys: pytest.CaptureFixture[str]) -> None:
                         ],
                     },
                     step(5, "cooldown", endCondition=TIME, endConditionValue=600.0),
+                    seconds=2304,
                 ),
             ),
             {},
@@ -128,15 +131,15 @@ def test_steps_full_example_payload(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("end", "condition", "value"),
+    ("end", "condition", "value", "seconds"),
     [
-        ("90s", TIME, 90.0),
-        ("10min", TIME, 600.0),
-        ("1.5min", TIME, 90.0),
-        ("1h", TIME, 3600.0),
-        ("400m", DISTANCE, 400.0),
-        ("5km", DISTANCE, 5000.0),
-        ("0.1km", DISTANCE, 100.0),
+        ("90s", TIME, 90.0, 90),
+        ("10min", TIME, 600.0, 600),
+        ("1.5min", TIME, 90.0, 90),
+        ("1h", TIME, 3600.0, 3600),
+        ("400m", DISTANCE, 400.0, None),
+        ("5km", DISTANCE, 5000.0, None),
+        ("0.1km", DISTANCE, 100.0, None),
     ],
 )
 def test_steps_time_and_distance_end(
@@ -144,11 +147,13 @@ def test_steps_time_and_distance_end(
     end: str,
     condition: dict[str, Any],
     value: float,
+    seconds: int | None,
 ) -> None:
     payload = uploaded(f"run {end}", capsys)
 
     assert payload == workout(
-        step(1, "interval", endCondition=condition, endConditionValue=value)
+        step(1, "interval", endCondition=condition, endConditionValue=value),
+        seconds=seconds,
     )
 
 
@@ -178,7 +183,8 @@ def test_steps_heart_rate_zone_target(
                 "displayOrder": 1,
             },
             zoneNumber=zone,
-        )
+        ),
+        seconds=1200,
     )
 
 
@@ -200,6 +206,39 @@ def test_steps_repeat_without_spaces_and_extra_whitespace(
     assert repeat["numberOfIterations"] == 3
     assert [s["stepOrder"] for s in repeat["workoutSteps"]] == [2, 3]
     assert cooldown == step(4, "cooldown", endCondition=TIME, endConditionValue=300.0)
+
+
+@pytest.mark.parametrize(
+    ("steps", "seconds"),
+    [
+        ("run 1km @4:00-4:20", 250),
+        ("run 400m @3:50-4:00", 94),
+        ("run 333m @5:00-5:00", 100),
+        ("run 1km @3:00-3:00; recovery 2min", 300),
+        ("warmup 10min; 3x(run 1km @4:50-5:10; recovery 90s); cooldown 5min", 2070),
+        ("run 30min @z2; 2x(run 2km @4:30-4:40)", 2900),
+        ("warmup 10min; run lap", None),
+        ("3x(run 1km @4:00-4:20; recovery lap)", None),
+        ("warmup 10min; run 5km", None),
+        ("run 20min; run 1km @z3", None),
+    ],
+)
+def test_steps_estimated_duration(
+    capsys: pytest.CaptureFixture[str], steps: str, seconds: int | None
+) -> None:
+    payload = uploaded(steps, capsys)
+
+    assert payload.get("estimatedDurationInSecs") == seconds
+
+
+def test_steps_estimate_shows_when_garmin_stores_none(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = add_client({"workoutId": 555, "workoutName": "Easy Intervals"})
+
+    code, out, _ = run(["workout", "create", "Easy Intervals", EXAMPLE], client, capsys)
+
+    assert (code, json.loads(out)) == (0, {**SHOWN, "estimated_duration_min": 38.4})
 
 
 ENDS = "Use a time (90s, 10min, 1h), a distance (400m, 5km) or lap."
