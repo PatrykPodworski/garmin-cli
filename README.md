@@ -531,10 +531,12 @@ One workout by the `id` from `garmin workout list`. It has the same keys as a
 `workout list` item, plus `steps`. A step's `end` says when it ends (`time` in
 seconds, `distance` in meters, `lap.button`) and `end_value` how much. `target`
 is the target type; `target_low` and `target_high` are its limits, for a pace
-target in m/s. A repeat step has `iterations` and its own `steps`. A strength step
+target in m/s. `description` is the step note. A repeat step has `iterations` and
+its own `steps`. A strength step
 has `exercise`, the name `garmin exercise list` prints, and, when it has a weight,
 `weight` and `weight_unit` (`kilogram`). An exercise missing from garmin-cli's
-catalog shows as `CATEGORY/EXERCISE_NAME`.
+catalog shows as `CATEGORY/EXERCISE_NAME`. The workout's own note is not in the
+summary; `--raw` has it as `description`.
 
 ### workout create
 
@@ -578,8 +580,9 @@ stdout is
 and stderr
 `garmin: Created workout "5 x 1 km" (ID 1234567890) and scheduled it for 2026-07-06.`
 When the scheduling fails, the workout exists without a calendar entry: the command
-exits 1 with `garmin: Created workout "5 x 1 km" (ID 1234567890) but did not schedule it.`
-followed by the cause. Running it again creates a second copy.
+exits 1 with
+`garmin: Created workout "5 x 1 km" (ID 1234567890) but did not schedule it. Schedule it in Garmin Connect; running this command again creates a second copy.`
+followed by the cause.
 
 #### Strength workouts
 
@@ -662,7 +665,8 @@ the workout from stdin, and the input check is the same as for `workout create`.
 
 `--strength` rebuilds the workout from a file in the short format of
 `workout create --strength` (see "Strength workouts" above), so changing an exercise
-needs no raw JSON. The file describes the whole workout, its `note` included, and
+needs no raw JSON. The file describes the whole workout, its `note` included (the
+`description` in `garmin workout view ID --raw`), and
 the input check is the same as for `workout create --strength`. The target must be a
 strength workout; for any other sport the command exits 1 and changes nothing:
 `garmin: Workout 1234567890 is not a strength workout. Check the ID with 'garmin workout list', or edit it without --strength.`
@@ -744,8 +748,8 @@ garmin exercise list --category CALF_RAISE --search seated
 
 ```json
 [
-  {"name": "Barbell Bulgarian Split Squat", "category": "LUNGE"},
-  {"name": "Dumbbell Bulgarian Split Squat", "category": "LUNGE"}
+  {"name": "Back-foot Elevated Dumbbell Split Squat", "category": "LUNGE"},
+  {"name": "Barbell Bulgarian Split Squat", "category": "LUNGE"}
 ]
 ```
 
@@ -1126,7 +1130,8 @@ devices prints `[]`.
 
 `stats view`, `recovery view`, `sleep view`, `weight list`, `bp list`, `activity list`,
 `activity view`, `workout list`, `workout view`, `workout calendar`, `course list`,
-`course view`, `course push`, `pacepro push` and `device list` accept `--raw`. It
+`course view`, `course push`, `pacepro list`, `pacepro view`, `pacepro push` and
+`device list` accept `--raw`. It
 prints the full Garmin response instead of the summary. `activity view --raw` combines
 three responses under `summary`, `splits` and `hr_zones`, and `recovery view --raw`
 under `training_readiness`, `training_status` and `hrv`. `workout calendar --raw`
@@ -1223,6 +1228,7 @@ uv run typos
 uv run vulture
 uv run deptry src
 uv run zizmor .github
+uv run python scripts/check_adrs.py
 ```
 
 Test and fixture rules are in [CLAUDE.md](CLAUDE.md).
