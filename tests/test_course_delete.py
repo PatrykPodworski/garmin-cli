@@ -1,9 +1,9 @@
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-from test_courses import INVALID_ID, run
+from test_courses import INVALID_ID
 
 COURSE = {"courseId": 111, "courseName": "Hill Loop", "activityTypePk": 6}
 HILLS = {"paceBandPk": 501, "paceBandSummary": {"courseId": 111, "name": "Hills 10k"}}

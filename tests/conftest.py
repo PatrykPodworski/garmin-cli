@@ -35,6 +35,17 @@ class FakeClient:
         return method
 
 
+def run(
+    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
+) -> tuple[int, str, str]:
+    try:
+        code = main(argv, connect=lambda: client)
+    except SystemExit as exit:
+        code = int(exit.code or 0)
+    out = capsys.readouterr()
+    return code, out.out, out.err
+
+
 def run_json(argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]) -> Any:
     assert main(argv, connect=lambda: client) == 0
     return json.loads(capsys.readouterr().out)

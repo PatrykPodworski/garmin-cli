@@ -1,11 +1,8 @@
 import json
-from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectNotFoundError
-
-from garmin_cli.cli import main
 
 # Made-up values in the shape `get_pace_bands()` returns.
 PLAN = {
@@ -59,17 +56,6 @@ FLAT = {
 }
 LIST_IDS = "Run 'garmin pacepro list' to list IDs."
 PLAN_PATH = "/course-service/pacebands/501"
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_pacepro_list_summarizes_each_plan(capsys: pytest.CaptureFixture[str]) -> None:

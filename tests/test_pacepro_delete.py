@@ -1,9 +1,9 @@
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-from test_pacepro import LIST_IDS, PLAN, PLAN_PATH, run
+from test_pacepro import LIST_IDS, PLAN, PLAN_PATH
 
 DELETED = 'garmin: Deleted PacePro plan "Test Hills 10k".\n'
 

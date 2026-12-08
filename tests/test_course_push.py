@@ -2,10 +2,8 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-
-from garmin_cli.cli import main
 
 COURSE = {"courseId": 111, "courseName": "Hill Loop", "activityTypePk": 6}
 WATCH = {"deviceId": 3333, "displayName": "Test Watch", "productDisplayName": "Model"}
@@ -39,17 +37,6 @@ def send_client(answer: Any = ANSWER, **responses: Any) -> FakeClient:
     )
     client.client = client
     return client
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_course_push_posts_one_course_message(

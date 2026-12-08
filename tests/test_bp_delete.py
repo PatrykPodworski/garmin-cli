@@ -2,10 +2,8 @@ from datetime import date
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError
-
-from garmin_cli.cli import main
 
 READINGS = {
     "measurementSummaries": [
@@ -33,17 +31,6 @@ WHAT = "the reading of 2026-07-05 21:40 (121/79)"
 
 def delete_client(readings: Any = READINGS, deleted: Any = None) -> FakeClient:
     return FakeClient(get_blood_pressure=readings, delete_blood_pressure=deleted)
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_bp_delete_deletes_without_asking(capsys: pytest.CaptureFixture[str]) -> None:

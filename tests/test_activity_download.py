@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import (
     Garmin,
     GarminConnectAuthenticationError,
@@ -37,17 +37,6 @@ def archive(*entries: tuple[str, bytes]) -> bytes:
 
 def download_client(detail: Any = DETAIL, data: Any = GPX) -> FakeClient:
     return FakeClient(get_activity=detail, download_activity=data)
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def never_connect() -> Any:

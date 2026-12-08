@@ -1,9 +1,8 @@
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-from test_activity_delete import run
 from test_workouts import INTERVALS
 
 DELETED = 'garmin: Deleted "Test Intervals".\n'

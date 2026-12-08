@@ -1,25 +1,11 @@
 from datetime import date, timedelta
-from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-
-from garmin_cli.cli import main
 
 WORKOUT = {"workoutId": 501, "workoutName": "Test Intervals"}
 ENTRY = {"workoutScheduleId": 7001, "calendarDate": "2026-10-12"}
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 @pytest.mark.parametrize(

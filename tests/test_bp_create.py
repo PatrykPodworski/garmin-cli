@@ -2,9 +2,8 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError
-from test_bp_delete import run
 
 from garmin_cli import bp_create
 

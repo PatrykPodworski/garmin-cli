@@ -4,10 +4,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 from test_strength import PLAN, STRENGTH, UPLOADED
-from test_workout_create import WORKOUT, run, write
+from test_workout_create import WORKOUT, write
 from test_workouts import DETAIL, SUMMARY
 
 from garmin_cli.steps import parse_steps

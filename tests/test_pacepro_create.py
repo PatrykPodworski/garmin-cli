@@ -3,10 +3,8 @@ import math
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectNotFoundError
-
-from garmin_cli.cli import main
 
 METERS_PER_DEGREE = 6371000 * math.pi / 180
 
@@ -95,17 +93,6 @@ def create_client(course: Any = COURSE, answer: Any = STORED) -> FakeClient:
     client = FakeClient(get_course=course, post=answer)
     client.client = client
     return client
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def posted(client: FakeClient) -> dict[str, Any]:
