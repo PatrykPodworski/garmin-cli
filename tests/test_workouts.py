@@ -152,6 +152,7 @@ def test_workout_with_steps(capsys: pytest.CaptureFixture[str]) -> None:
     assert client.calls == [("get_workout_by_id", (501,), {})]
     assert result == {
         **SUMMARY,
+        "note": "fake description",
         "steps": [
             {
                 "type": "warmup",
@@ -223,10 +224,15 @@ def test_workout_shows_strength_exercises_and_weights(
     ]
 
 
-def test_workout_missing_fields(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(get_workout_by_id={"workoutId": 1})
+@pytest.mark.parametrize("note", [{}, {"description": ""}, {"description": None}])
+def test_workout_missing_fields(
+    capsys: pytest.CaptureFixture[str], note: dict[str, Any]
+) -> None:
+    client = FakeClient(get_workout_by_id={"workoutId": 1, **note})
 
-    assert run_json(["workout", "view", "1"], client, capsys) == {"id": 1, "steps": []}
+    result = run_json(["workout", "view", "1"], client, capsys)
+
+    assert result == {"id": 1, "note": None, "steps": []}
 
 
 def test_workout_raw(capsys: pytest.CaptureFixture[str]) -> None:

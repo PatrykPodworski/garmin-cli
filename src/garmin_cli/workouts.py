@@ -85,7 +85,8 @@ def describe(raw: dict[str, Any]) -> dict[str, Any]:
         for segment in raw.get("workoutSegments") or []
         for step in segment.get("workoutSteps") or []
     ]
-    return {**summarize(raw), "steps": steps}
+    # Unlike the summary keys, `note` stays when empty: `null` (#228).
+    return {**summarize(raw), "note": raw.get("description") or None, "steps": steps}
 
 
 def workout(args: argparse.Namespace, connect: Connect) -> Any:
