@@ -61,11 +61,8 @@ This repository is public. Never commit real Garmin data.
 
 ## Output
 
-- Today stdout is JSON with `indent=2` and snake_case keys (#1, #3). #81 has decided the
-  switch: plain text by default, `--json` for today's output, `--raw` stays JSON.
-  Text tables use aligned spaces, units in the column name (`weight_kg`) with bare
-  numbers, and `activity list` ends with a `total` row. #81's question 3 (how the write
-  confirmation fits text output) is still open.
+- stdout is JSON with `indent=2` and snake_case keys (#1, #3). 1.0 keeps JSON as the
+  default; #81's switch to plain text is not planned (#204).
 - Summary floats are rounded to two decimals; `--raw` is not (#50).
 - A missing optional field is `null` (#3, #32); `activities` records omit it (#5).
   An empty list prints `[]` and exits 0 (#6, #89).
