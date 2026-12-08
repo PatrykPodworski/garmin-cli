@@ -340,6 +340,39 @@ def failing_garmin(
     return clients
 
 
+@pytest.mark.parametrize(
+    ("tokens", "name"),
+    [(None, "~/.garminconnect"), ("/tokens", "the token store in GARMINTOKENS")],
+)
+def test_login_reports_tokens_it_cannot_save(
+    tokens: str | None,
+    name: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
+    if tokens is None:
+        monkeypatch.delenv("GARMINTOKENS", raising=False)
+    else:
+        monkeypatch.setenv("GARMINTOKENS", tokens)
+    fake_keychain(monkeypatch)
+    fake_garmin(monkeypatch)
+
+    def unwritable(_self: FakeTokenStore, path: str) -> None:
+        raise PermissionError(13, "Permission denied", path)
+
+    monkeypatch.setattr(FakeTokenStore, "dump", unwritable)
+
+    code = main(["auth", "login"], connect=no_connect)
+
+    assert_login_error(
+        capsys,
+        code,
+        f"Logged in, but could not save the login to {name} (Permission denied). "
+        "Make sure you can write there, then run 'garmin auth login' again.",
+    )
+
+
 def test_login_rejected_credentials(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

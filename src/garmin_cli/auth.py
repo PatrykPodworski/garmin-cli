@@ -137,7 +137,14 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
         if isinstance(error.__cause__, GarminCliError):
             raise error.__cause__ from None
         raise
-    client.client.dump(path)
+    try:
+        client.client.dump(path)
+    except OSError as error:
+        raise GarminCliError(
+            f"Logged in, but could not save the login to {tokenstore_name()} "
+            f"({error.strerror}).",
+            "Make sure you can write there, then run 'garmin auth login' again.",
+        ) from None
     return {"tokenstore": tokenstore_name()}
 
 
