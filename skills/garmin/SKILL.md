@@ -289,7 +289,8 @@ change the names, counts and values. It has a 10-minute warm-up, 5 × (1 km at
   their target pace.
 
 The command prints `{"id": …, "name": …, "estimated_duration_min": …, "scheduled": …}`
-and the stderr line `garmin: Created workout "5 x 1 km" (ID …).`
+and the stderr line `garmin: Created workout "5 x 1 km" (ID …).` For a step-string
+workout, `estimated_duration_min` is `null`: Garmin computes no estimate for it.
 
 ## Strength workout
 

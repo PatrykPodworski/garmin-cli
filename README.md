@@ -579,6 +579,8 @@ stdout is
 `{"id": 1234567890, "name": "5 x 1 km", "estimated_duration_min": 55.0, "scheduled": "2026-07-06"}`
 and stderr
 `garmin: Created workout "5 x 1 km" (ID 1234567890) and scheduled it for 2026-07-06.`
+A workout made from a step string has `estimated_duration_min` `null` for now:
+Garmin does not compute an estimate for it (#224).
 When the scheduling fails, the workout exists without a calendar entry: the command
 exits 1 with
 `garmin: Created workout "5 x 1 km" (ID 1234567890) but did not schedule it. Schedule it in Garmin Connect; running this command again creates a second copy.`
