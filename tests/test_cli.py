@@ -164,6 +164,16 @@ CONFLICT = (
             f"Unknown option '--xyz' for 'garmin sleep view'. {SLEEP_HELP}",
         ),
         (
+            ["help", "--foo"],
+            "Unknown option '--foo' for 'garmin help'. "
+            "Run 'garmin help --help' for all options.",
+        ),
+        (
+            ["help", "workout", "--foo"],
+            "Unknown option '--foo' for 'garmin help'. "
+            "Run 'garmin help --help' for all options.",
+        ),
+        (
             ["stats", "view", "today", "extra"],
             "Unexpected argument 'extra' for 'garmin stats view'. "
             "Run 'garmin stats view --help' for all options.",

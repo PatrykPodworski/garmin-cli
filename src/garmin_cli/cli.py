@@ -190,19 +190,22 @@ class CliParser(argparse.ArgumentParser):
 
     def reject(self, argv: list[str], args: argparse.Namespace, arg: str) -> NoReturn:
         """Reports an argument the parser of the parsed command did not consume."""
-        group = cast(CliParser, self.commands[args.command])
-        subparser = cast(CliParser, group.commands[args.verb])
-        prog = subparser.prog
+        command: CliParser = args.parser
+        prog = command.prog
         help = f"Run '{prog} --help' for all options."
         if not arg.startswith("-"):
             self.fail(f"Unexpected argument '{arg}' for '{prog}'. {help}")
-        options = subparser.option_strings
+        options = command.option_strings
         # The command's parser consumes its own options, so one left over came
         # before the command.
         if arg.partition("=")[0] in options:
             rest = list(argv)
             rest.remove(arg)
-            rest.insert(rest.index(args.verb, rest.index(args.command)) + 1, arg)
+            # After the last word of the command, as in `garmin sleep view`.
+            end = -1
+            for word in prog.split()[1:]:
+                end = rest.index(word, end + 1)
+            rest.insert(end + 1, arg)
             self.fail(
                 f"Option '{arg}' goes after the command. Run 'garmin {' '.join(rest)}'."
             )
