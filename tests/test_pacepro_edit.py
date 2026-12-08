@@ -234,15 +234,23 @@ def test_pacepro_edit_goal_on_a_course_without_elevation_exits_1(
     assert [name for name, *_ in client.calls] == ["connectapi", "get_course"]
 
 
-def test_pacepro_edit_goal_on_a_zero_length_track_exits_1(
-    capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize(
+    "points",
+    [[point(0.0), point(0.0), point(0.0)], [point(0.0), point(0.9)]],
+)
+def test_pacepro_edit_goal_on_a_track_with_no_length_exits_1(
+    points: list[dict[str, Any]], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    course = {**COURSE, "geoPoints": [point(0.0), point(0.0)]}
-    client = edit_client(course=course)
+    client = edit_client(course={**COURSE, "geoPoints": points})
 
-    code, _, err = run(["pacepro", "edit", "501", *NEW_GOAL], client, capsys)
+    result = run(["pacepro", "edit", "501", *NEW_GOAL], client, capsys)
 
-    assert (code, err.startswith("garmin: Course 111 has no track")) == (1, True)
+    assert result == (
+        1,
+        "",
+        "garmin: Course 111 has a track with no length, which PacePro needs. Pick "
+        "another course from 'garmin course list'.\n",
+    )
     assert [name for name, *_ in client.calls] == ["connectapi", "get_course"]
 
 
