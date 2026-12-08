@@ -219,7 +219,9 @@ def round_floats(value: Any) -> Any:
 
 
 def build_parser() -> CliParser:
-    parser = CliParser(prog="garmin", description="Read Garmin Connect data as JSON.")
+    parser = CliParser(
+        prog="garmin", description="Read and change Garmin Connect data as JSON."
+    )
     parser.add_argument(
         "--debug",
         action="store_true",

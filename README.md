@@ -1,6 +1,6 @@
 # garmin-cli
 
-`garmin` reads your Garmin Connect data and prints it as JSON. It can also log a
+`garmin` reads and changes your Garmin Connect data from the terminal, as JSON. It can log a
 weigh-in or a blood pressure reading, adjust a night's sleep times, manage workouts, save GPX files as
 courses, send a course to a watch, rename courses or change their privacy, delete
 courses, and read, create, edit, delete and send PacePro plans. Scripts, agents and people at a terminal can use it. It wraps
