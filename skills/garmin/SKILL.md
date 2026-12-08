@@ -28,7 +28,8 @@ Leave the token folder (`~/.garminconnect` or `$GARMINTOKENS`) unread.
 
 Every date takes `today`, `yesterday`, `tomorrow` or `YYYY-MM-DD`. A `--to` before
 `--from` exits 2; `weight list` and `bp list` default `--from` to today, so give `--from` with a
-past `--to`.
+past `--to`. `garmin help <command>` prints a command's options, for example
+`garmin help activity create`.
 
 ```sh
 garmin stats view [DATE]               # calories, resting HR, body battery, stress (default today)

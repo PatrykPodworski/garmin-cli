@@ -118,6 +118,8 @@ class CliParser(argparse.ArgumentParser):
             name = detail.removeprefix(REQUIRED)
             # argparse names the command argument by its metavar.
             if self.subparsers and name == self.subparsers.metavar:
+                if "help" in self.commands:
+                    return f"No command given. {SEE_ALL}"
                 return f"No command given. {self.run_command()}"
             if name == "id":
                 noun = self.prog.split()[1]
@@ -236,6 +238,32 @@ def round_floats(value: Any) -> Any:
     return value
 
 
+SEE_ALL = "Run 'garmin help' to see all commands."
+
+
+def show_help(args: argparse.Namespace, _connect: Connect) -> Any:
+    """Prints the help of the command `args.words` names, which is what
+    `garmin <words> --help` prints."""
+    parser: CliParser = args.root
+    for word in args.words:
+        if not parser.commands:
+            args.parser.fail(
+                f"'{parser.prog}' has no command '{word}'. "
+                f"Run 'garmin help {parser.prog.removeprefix('garmin ')}'."
+            )
+        if word not in parser.commands:
+            problem = f"Unknown command '{word}'."
+            if match := difflib.get_close_matches(word, parser.listed):
+                args.parser.fail(f"{problem} Did you mean '{match[0]}'?")
+            if parser is args.root:
+                args.parser.fail(f"{problem} {SEE_ALL}")
+            noun = parser.prog.removeprefix("garmin ")
+            args.parser.fail(f"{problem} Run 'garmin help {noun}' to see its commands.")
+        parser = cast(CliParser, parser.commands[word])
+    print(parser.format_help(), end="")
+    return NO_STDOUT
+
+
 def build_parser() -> CliParser:
     parser = CliParser(
         prog="garmin", description="Read and change Garmin Connect data as JSON."
@@ -315,10 +343,20 @@ def build_parser() -> CliParser:
     pacepro_delete.register(plan)
     pacepro_push.register(plan)
     devices.register(group("device", "devices: the watches registered to the account"))
+    help_parser = nouns.add_parser(
+        "help",
+        help="show help for garmin or for one command",
+        description="Prints the help of garmin or of a command: 'garmin help "
+        "workout create' prints what 'garmin workout create --help' prints.",
+    )
+    help_parser.add_argument("words", nargs="*", metavar="COMMAND")
+    help_parser.set_defaults(run=show_help, parser=help_parser, root=parser)
     # `CliParser.explain` names a missing command by the metavar, which by
     # default lists every choice.
     for noun in (parser, *parser.commands.values()):
         group_parser = cast(CliParser, noun)
+        if not group_parser.commands:
+            continue
         choices = cast(argparse.Action, group_parser.subparsers)
         choices.metavar = f"{{{','.join(group_parser.listed)}}}"
     return parser

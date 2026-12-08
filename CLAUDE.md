@@ -47,6 +47,7 @@ This repository is public. Never commit real Garmin data.
 
 - Names follow gh: `<noun> <verb>`, verbs `list view create edit delete set login
   schedule unschedule calendar download push`, plus verbs added on purpose (#98).
+  `garmin help [command…]` is the one command outside that shape, as in gh (#122).
 - `tests/test_cli.py` enforces it: every command is a noun with verbs from that list,
   and every `'garmin …'` in a message names an existing command.
 - Every date argument takes `today | yesterday | tomorrow | YYYY-MM-DD` (#92). A

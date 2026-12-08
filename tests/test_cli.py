@@ -39,9 +39,72 @@ def test_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
     assert "usage: garmin" in help
     assert (
         "{auth,weight,bp,sleep,activity,stats,recovery,workout,exercise,course,"
-        "pacepro,device}" in help
+        "pacepro,device,help}" in help
     )
     assert "sleep set" not in help
+
+
+def command_paths() -> list[list[str]]:
+    """Every noun, and every noun with each of its verbs."""
+    paths = []
+    for noun, group in build_parser().commands.items():
+        paths.append([noun])
+        paths += [[noun, verb] for verb in cast(CliParser, group).commands]
+    return paths
+
+
+def help_output(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
+    try:
+        code = main(argv)
+    except SystemExit as exit:
+        code = int(exit.code or 0)
+    out = capsys.readouterr()
+    assert (code, out.err) == (0, "")
+    return out.out
+
+
+def test_help_command_prints_the_overview(capsys: pytest.CaptureFixture[str]) -> None:
+    overview = help_output(["help"], capsys)
+
+    assert overview.startswith("usage: garmin [-h]")
+    assert overview == help_output(["--help"], capsys)
+
+
+def test_help_command_covers_every_command(capsys: pytest.CaptureFixture[str]) -> None:
+    paths = command_paths()
+
+    assert ["workout", "create"] in paths
+    assert ["help"] in paths
+    for path in paths:
+        shown = help_output(["help", *path], capsys)
+        assert shown.startswith(f"usage: garmin {' '.join(path)}"), path
+        assert shown == help_output([*path, "--help"], capsys), path
+
+
+@pytest.mark.parametrize(
+    ("words", "message"),
+    [
+        (["activty"], "Unknown command 'activty'. Did you mean 'activity'?"),
+        (["nope"], "Unknown command 'nope'. Run 'garmin help' to see all commands."),
+        (
+            ["workout", "nope"],
+            "Unknown command 'nope'. Run 'garmin help workout' to see its commands.",
+        ),
+        (["workout", "craete"], "Unknown command 'craete'. Did you mean 'create'?"),
+        (
+            ["stats", "view", "extra"],
+            "'garmin stats view' has no command 'extra'. Run 'garmin help stats view'.",
+        ),
+    ],
+)
+def test_help_command_unknown_command_exits_2(
+    words: list[str], message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit:
+        main(["help", *words])
+
+    out = capsys.readouterr()
+    assert (exit.value.code, out.out, out.err) == (2, "", f"garmin: {message}\n")
 
 
 def test_version_prints_the_installed_version(
@@ -66,7 +129,7 @@ def test_subcommand_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
 
 COMMANDS = (
     "auth, weight, bp, sleep, activity, stats, recovery, workout, exercise, course, "
-    "pacepro, device"
+    "pacepro, device, help"
 )
 SLEEP_HELP = "Run 'garmin sleep view --help' for all options."
 INVALID_DATE = "Use today, yesterday, tomorrow or YYYY-MM-DD."
@@ -82,7 +145,7 @@ CONFLICT = (
 @pytest.mark.parametrize(
     ("argv", "message"),
     [
-        ([], f"No command given. Run 'garmin <command>', one of: {COMMANDS}."),
+        ([], "No command given. Run 'garmin help' to see all commands."),
         (["slep"], "Unknown command 'slep'. Did you mean 'sleep'?"),
         (
             ["xyz"],
@@ -724,8 +787,10 @@ def test_every_command_is_a_noun_with_known_verbs() -> None:
         "course",
         "pacepro",
         "device",
+        "help",
     ]
-    for noun, group in nouns.items():
+    # `garmin help` is a command of its own, as in gh (#122).
+    for noun, group in list(nouns.items())[:-1]:
         verbs = cast(CliParser, group).commands
         assert verbs, f"'garmin {noun}' is not a group of commands"
         for verb, command in verbs.items():
