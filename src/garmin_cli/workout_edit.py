@@ -1,10 +1,10 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli import strength
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import note
 from garmin_cli.steps import RUNNING, parse_steps
 from garmin_cli.workout_create import check_strength, read_strength, read_workout
 from garmin_cli.workouts import add_workout_id, describe, fetch_workout, workout_name
@@ -74,10 +74,7 @@ def update(
     args: argparse.Namespace, client: GarminClient, workout: dict[str, Any]
 ) -> Any:
     client.update_workout(args.id, workout)
-    print(
-        f'garmin: Updated workout "{workout["workoutName"]}" (ID {args.id}).',
-        file=sys.stderr,
-    )
+    note(f'Updated workout "{workout["workoutName"]}" (ID {args.id}).')
     stored = fetch_workout(client, args.id)
     # Garmin can answer 0 for a strength workout (#125); show the estimate sent.
     if not stored.get("estimatedDurationInSecs"):
@@ -116,4 +113,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="read --file as a strength workout in the 'garmin workout create "
         "--strength' format",
     )
-    edit_parser.set_defaults(run=edit_workout, parser=edit_parser)
+    edit_parser.set_defaults(run=edit_workout)

@@ -8,10 +8,11 @@ from xml.etree import ElementTree
 
 from garminconnect import GarminConnectConnectionError
 
-from garmin_cli.activities import activity
+from garmin_cli.activities import activity_record
 from garmin_cli.arguments import local_name, source_of
 from garmin_cli.client import Connect
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import note
 
 XML_FORMATS = {"gpx": "gpx", "TrainingCenterDatabase": "tcx"}
 POLLS = 30
@@ -110,10 +111,9 @@ def upload(args: argparse.Namespace, connect: Connect) -> Any:
         if status.status_code != 202:
             break
     else:
-        print(
-            f"garmin: Uploaded {source}; Garmin is still processing it. "
-            "Run 'garmin activity list' in a minute to find it.",
-            file=sys.stderr,
+        note(
+            f"Uploaded {source}; Garmin is still processing it. "
+            "Run 'garmin activity list' in a minute to find it."
         )
         return {
             "upload_id": answer.json()["detailedImportResult"]["uploadId"],
@@ -122,5 +122,5 @@ def upload(args: argparse.Namespace, connect: Connect) -> Any:
     if "location" not in status.headers or failures(status):
         raise rejected(source, status)
     activity_id = status.headers["location"].rpartition("/")[2]
-    print(f"garmin: Uploaded {source} as activity {activity_id}.", file=sys.stderr)
-    return activity(argparse.Namespace(id=activity_id, raw=False), lambda: client)
+    note(f"Uploaded {source} as activity {activity_id}.")
+    return activity_record(client, activity_id)

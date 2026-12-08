@@ -1,12 +1,10 @@
 import argparse
-import sys
 from typing import Any
-
-from garminconnect import GarminConnectNotFoundError
 
 from garmin_cli.arguments import positive_id
 from garmin_cli.client import Connect
-from garmin_cli.errors import GarminCliError
+from garmin_cli.errors import not_found
+from garmin_cli.output import note
 
 LISTING = "Run 'garmin workout calendar' to list schedule IDs."
 
@@ -15,13 +13,9 @@ schedule_id = positive_id("schedule", LISTING)
 
 
 def unschedule_workout(args: argparse.Namespace, connect: Connect) -> Any:
-    try:
+    with not_found(f"No calendar entry with schedule ID {args.schedule_id}.", LISTING):
         connect().unschedule_workout(args.schedule_id)
-    except GarminConnectNotFoundError:
-        raise GarminCliError(
-            f"No calendar entry with schedule ID {args.schedule_id}.", LISTING
-        ) from None
-    print(f"garmin: Removed calendar entry {args.schedule_id}.", file=sys.stderr)
+    note(f"Removed calendar entry {args.schedule_id}.")
     return {"unscheduled": args.schedule_id}
 
 

@@ -1,7 +1,6 @@
 import argparse
 import os
 import subprocess
-import sys
 import tempfile
 from typing import Any, cast
 
@@ -15,6 +14,7 @@ from garminconnect.client import token_file_path
 
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import note
 
 
 def tokenstore() -> str:
@@ -185,7 +185,7 @@ def logout(args: argparse.Namespace, _connect: Connect) -> dict[str, Any]:
             else "Set GARMINTOKENS if the login is saved elsewhere.",
         )
     if args.dry_run:
-        print(f"garmin: Would delete the saved login in {name}.", file=sys.stderr)
+        note(f"Would delete the saved login in {name}.")
         return {"tokenstore": name, "would_delete": True}
     try:
         path.unlink()
@@ -194,10 +194,7 @@ def logout(args: argparse.Namespace, _connect: Connect) -> dict[str, Any]:
             f"Could not delete the saved login in {name} ({error.strerror}).",
             "Make sure you can write there, then run 'garmin auth logout' again.",
         ) from None
-    print(
-        f"garmin: Deleted the saved login in {name}. The Keychain password stays.",
-        file=sys.stderr,
-    )
+    note(f"Deleted the saved login in {name}. The Keychain password stays.")
     return {"tokenstore": name, "deleted": True}
 
 

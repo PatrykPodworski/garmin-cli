@@ -1,5 +1,4 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.activities import nonblank_name
@@ -13,6 +12,7 @@ from garmin_cli.courses import (
     summarize,
     type_keys,
 )
+from garmin_cli.output import note
 
 
 def edit_course(args: argparse.Namespace, connect: Connect) -> Any:
@@ -30,7 +30,7 @@ def edit_course(args: argparse.Namespace, connect: Connect) -> Any:
     what = (
         f'course "{name}" (ID {args.id})' if name is not None else f"course {args.id}"
     )
-    print(f"garmin: Updated {what}.", file=sys.stderr)
+    note(f"Updated {what}.")
     if saved is None:
         saved = fetch_course(client, args.id)
     return summarize(saved, type_keys(client))
@@ -48,4 +48,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     add_course_id(edit_parser)
     edit_parser.add_argument("--name", type=nonblank_name, help="new course name")
     edit_parser.add_argument("--privacy", type=privacy, help="private or public")
-    edit_parser.set_defaults(run=edit_course, parser=edit_parser)
+    edit_parser.set_defaults(run=edit_course)

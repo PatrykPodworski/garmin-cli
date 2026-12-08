@@ -1,13 +1,13 @@
 import argparse
 import difflib
 import re
-import sys
 from typing import Any
 
 from garminconnect.exercises import EXERCISES
 
 from garmin_cli.arguments import add_limit_argument
 from garmin_cli.client import Connect
+from garmin_cli.output import note
 
 
 def words(text: str) -> str:
@@ -71,17 +71,13 @@ def exercise_list(args: argparse.Namespace, _connect: Connect) -> Any:
             for match in difflib.get_close_matches(query, by_words, n=args.limit)
         ]
         if found:
-            print(
-                f"garmin: No exercise has every word of '{args.search}'. "
-                "Showing the closest names; search again if none fits.",
-                file=sys.stderr,
+            note(
+                f"No exercise has every word of '{args.search}'. "
+                "Showing the closest names; search again if none fits."
             )
     if (more := len(found) - args.limit) > 0:
         what = "exercise matches" if more == 1 else "exercises match"
-        print(
-            f"garmin: {more} more {what}. Raise --limit to see them.",
-            file=sys.stderr,
-        )
+        note(f"{more} more {what}. Raise --limit to see them.")
     return [
         {"name": exercise["name"], "category": exercise["category"]}
         for exercise in found[: args.limit]

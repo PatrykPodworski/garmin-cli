@@ -1,12 +1,12 @@
 import argparse
 import re
-import sys
 from typing import Any
 
 from garmin_cli.activities import nonblank_name
 from garmin_cli.client import Connect
 from garmin_cli.courses import course_id, fetch_course
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import note
 from garmin_cli.pacepro import show
 from garmin_cli.pacing import great_circle, km_plan
 
@@ -68,11 +68,7 @@ def create_plan(args: argparse.Namespace, connect: Connect) -> Any:
         args.course, args.name or course.get("courseName"), seconds, distance, points
     )
     if args.dry_run:
-        print(
-            f"garmin: Would create a PacePro plan from course {args.course}; "
-            "nothing saved.",
-            file=sys.stderr,
-        )
+        note(f"Would create a PacePro plan from course {args.course}; nothing saved.")
         return show(plan)
     # garminconnect has no call to create a plan. This is the endpoint the Garmin
     # Connect website posts finished plans to.
@@ -81,17 +77,12 @@ def create_plan(args: argparse.Namespace, connect: Connect) -> Any:
     )
     if not isinstance(saved, dict) or saved.get("paceBandPk") is None:
         # The answer's shape is unverified; garminconnect turns a 204 into {}.
-        print(
-            f"garmin: Sent a PacePro plan from course {args.course}, but Garmin did "
-            "not return its ID. Run 'garmin pacepro list' to find it.",
-            file=sys.stderr,
+        note(
+            f"Sent a PacePro plan from course {args.course}, but Garmin did "
+            "not return its ID. Run 'garmin pacepro list' to find it."
         )
         return show(plan)
-    print(
-        f"garmin: Created PacePro plan {saved['paceBandPk']} from course "
-        f"{args.course}.",
-        file=sys.stderr,
-    )
+    note(f"Created PacePro plan {saved['paceBandPk']} from course {args.course}.")
     return show(saved)
 
 

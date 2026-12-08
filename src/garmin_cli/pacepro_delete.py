@@ -1,8 +1,8 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.client import Connect
+from garmin_cli.output import delete_or_preview
 from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path
 
 
@@ -11,14 +11,14 @@ def delete_plan(args: argparse.Namespace, connect: Connect) -> Any:
     plan = fetch_plan(client, args.id)
     name = (plan.get("paceBandSummary") or {}).get("name")
     what = f'PacePro plan "{name}"' if name is not None else f"PacePro plan {args.id}"
-    if args.dry_run:
-        print(f"garmin: Would delete {what}.", file=sys.stderr)
-        return {"would_delete": args.id}
     # garminconnect has no delete call; this is the website's request. Garmin
     # answers 204 with no body.
-    client.client.delete("connectapi", plan_path(args.id), api=True)
-    print(f"garmin: Deleted {what}.", file=sys.stderr)
-    return {"deleted": args.id}
+    return delete_or_preview(
+        args.dry_run,
+        what,
+        args.id,
+        lambda: client.client.delete("connectapi", plan_path(args.id), api=True),
+    )
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

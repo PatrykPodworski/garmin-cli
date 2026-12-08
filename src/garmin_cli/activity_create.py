@@ -1,13 +1,13 @@
 import argparse
 import math
-import sys
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from garmin_cli import activity_upload
-from garmin_cli.activities import activity, require_type
+from garmin_cli.activities import activity_record, require_type
 from garmin_cli.client import Connect
 from garmin_cli.dates import local_time_zone, parse_datetime
+from garmin_cli.output import note
 
 MANUAL = (
     "--type",
@@ -104,17 +104,15 @@ def create_activity(args: argparse.Namespace, connect: Connect) -> Any:
         }
     )
     activity_id = created["activityId"]
-    print(f'garmin: Created activity "{name}" (ID {activity_id}).', file=sys.stderr)
-    shown = argparse.Namespace(id=str(activity_id), raw=False)
+    note(f'Created activity "{name}" (ID {activity_id}).')
     try:
-        return activity(shown, lambda: client)
+        return activity_record(client, str(activity_id))
     except Exception:
         # `main` reports the cause on the next line.
-        print(
-            f"garmin: Could not read activity {activity_id} back. Run 'garmin "
+        note(
+            f"Could not read activity {activity_id} back. Run 'garmin "
             f"activity view {activity_id}' to see it; running this command again "
-            "creates a second copy.",
-            file=sys.stderr,
+            "creates a second copy."
         )
         raise
 
@@ -162,4 +160,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         metavar="ZONE",
         help="IANA time zone, like Europe/Warsaw (default: this machine's)",
     )
-    create_parser.set_defaults(run=create_activity, parser=create_parser)
+    create_parser.set_defaults(run=create_activity)

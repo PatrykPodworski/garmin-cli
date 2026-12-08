@@ -225,6 +225,8 @@ class CommandParser(CliParser):
             default=argparse.SUPPRESS,
             help=argparse.SUPPRESS,
         )
+        # The verb's parser sets it last, so a command can fail with its own prog.
+        self.set_defaults(parser=self)
 
 
 def reason(error: BaseException) -> str:
@@ -363,7 +365,7 @@ def build_parser() -> CliParser:
         epilog="example:\n  garmin help workout create",
     )
     help_parser.add_argument("words", nargs="*", metavar="COMMAND")
-    help_parser.set_defaults(run=show_help, parser=help_parser, root=parser)
+    help_parser.set_defaults(run=show_help, root=parser)
     # `CliParser.explain` names a missing command by the metavar, which by
     # default lists every choice.
     for noun in (parser, *parser.commands.values()):

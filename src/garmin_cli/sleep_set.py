@@ -1,11 +1,11 @@
 import argparse
-import sys
 from datetime import date
 from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.dates import gmt_ms, parse_time, sleep_window
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import note
 from garmin_cli.sleep import add_night_arguments, fetch, summarize
 
 
@@ -47,10 +47,7 @@ def set_sleep(args: argparse.Namespace, connect: Connect) -> Any:
         },
         api=True,
     )
-    print(
-        f"garmin: Set your sleep to {start:%Y-%m-%d %H:%M} - {end:%Y-%m-%d %H:%M}.",
-        file=sys.stderr,
-    )
+    note(f"Set your sleep to {start:%Y-%m-%d %H:%M} - {end:%Y-%m-%d %H:%M}.")
     return summarize(fetch(args, client, "sleepTimeSeconds"))
 
 
@@ -70,4 +67,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         set_parser.add_argument(
             flag, required=True, type=parse_time, metavar="HH:MM", help="local time"
         )
-    set_parser.set_defaults(run=set_sleep, parser=set_parser)
+    set_parser.set_defaults(run=set_sleep)

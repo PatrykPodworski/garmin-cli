@@ -1,11 +1,12 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.arguments import positive_id
 from garmin_cli.client import Connect
 from garmin_cli.dates import DATE_WORDS, parse_date, wall_clock
 from garmin_cli.errors import GarminCliError
+from garmin_cli.health import weigh_ins
+from garmin_cli.output import delete_or_preview
 
 weigh_in_id = positive_id(
     "weigh-in", "Run 'garmin weight list --from DATE --to DATE' to list IDs."
@@ -17,12 +18,7 @@ def delete_weight(args: argparse.Namespace, connect: Connect) -> Any:
     day = args.date.isoformat()
     data = client.get_weigh_ins(day, day)
     metric = next(
-        (
-            metric
-            for summary in data.get("dailyWeightSummaries", [])
-            for metric in summary.get("allWeightMetrics", [])
-            if metric.get("samplePk") == args.id
-        ),
+        (metric for metric in weigh_ins(data) if metric.get("samplePk") == args.id),
         None,
     )
     if metric is None:
@@ -32,12 +28,12 @@ def delete_weight(args: argparse.Namespace, connect: Connect) -> Any:
         )
     at = wall_clock(metric["date"]).strftime("%H:%M")
     what = f"the weigh-in of {day} {at} ({round(metric['weight'] / 1000, 2)} kg)"
-    if args.dry_run:
-        print(f"garmin: Would delete {what}.", file=sys.stderr)
-        return {"would_delete": args.id}
-    client.delete_weigh_in(str(args.id), day)
-    print(f"garmin: Deleted {what}.", file=sys.stderr)
-    return {"deleted": args.id}
+    return delete_or_preview(
+        args.dry_run,
+        what,
+        args.id,
+        lambda: client.delete_weigh_in(str(args.id), day),
+    )
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

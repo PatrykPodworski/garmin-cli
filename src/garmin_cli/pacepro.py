@@ -1,11 +1,10 @@
 import argparse
 from typing import Any
 
-from garminconnect import GarminConnectNotFoundError
-
 from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
-from garmin_cli.errors import GarminCliError
+from garmin_cli.errors import not_found
+from garmin_cli.output import compact
 
 LIST_IDS = "Run 'garmin pacepro list' to list IDs."
 # The `splitType` values seen on a real account. Any other value passes through.
@@ -50,7 +49,7 @@ def summarize(raw: dict[str, Any]) -> dict[str, Any]:
         "uphill_effort": plan.get("uphillEffort"),
         "splits": len(raw.get("paceBandSplits") or []),
     }
-    return {name: value for name, value in summary.items() if value is not None}
+    return compact(summary)
 
 
 def elevation_change(raw: dict[str, Any]) -> float | None:
@@ -69,7 +68,7 @@ def summarize_split(raw: dict[str, Any]) -> dict[str, Any]:
         "cumulative_distance_m": raw.get("cumulativeDistanceFromStart"),
         "cumulative_time_s": raw.get("cumulativeTimeFromStart"),
     }
-    return {name: value for name, value in split.items() if value is not None}
+    return compact(split)
 
 
 def show(plan: dict[str, Any]) -> dict[str, Any]:
@@ -83,10 +82,8 @@ def pacepro_list(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def fetch_plan(client: GarminClient, plan_id: int) -> dict[str, Any]:
-    try:
+    with not_found(f"No PacePro plan with ID {plan_id}.", LIST_IDS):
         plan: dict[str, Any] = client.connectapi(plan_path(plan_id))
-    except GarminConnectNotFoundError:
-        raise GarminCliError(f"No PacePro plan with ID {plan_id}.", LIST_IDS) from None
     return plan
 
 

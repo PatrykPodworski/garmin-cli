@@ -9,6 +9,7 @@ from garmin_cli import strength
 from garmin_cli.arguments import source_of
 from garmin_cli.client import Connect
 from garmin_cli.dates import DATE_WORDS, parse_date
+from garmin_cli.output import note
 from garmin_cli.steps import EXAMPLE, parse_steps
 from garmin_cli.workout_schedule import schedule
 from garmin_cli.workouts import workout_name
@@ -96,17 +97,14 @@ def create_workout(args: argparse.Namespace, connect: Connect) -> Any:
             schedule(client, created, args.schedule)
         except Exception:
             # `main` reports the cause on the next line.
-            print(
-                f"garmin: Created {what} but did not schedule it. Schedule it in "
-                "Garmin Connect; running this command again creates a second copy.",
-                file=sys.stderr,
+            note(
+                f"Created {what} but did not schedule it. Schedule it in "
+                "Garmin Connect; running this command again creates a second copy."
             )
             raise
-        print(
-            f"garmin: Created {what} and scheduled it for {scheduled}.", file=sys.stderr
-        )
+        note(f"Created {what} and scheduled it for {scheduled}.")
     else:
-        print(f"garmin: Created {what}.", file=sys.stderr)
+        note(f"Created {what}.")
     stored = created.get("estimatedDurationInSecs")
     # Garmin can answer 0 for a strength workout (#125); show the estimate sent.
     seconds = stored or workout.get("estimatedDurationInSecs", stored)
@@ -159,4 +157,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         metavar="DATE",
         help=f"{DATE_WORDS}: put the workout on the calendar",
     )
-    create_parser.set_defaults(run=create_workout, parser=create_parser)
+    create_parser.set_defaults(run=create_workout)

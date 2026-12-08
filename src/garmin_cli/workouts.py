@@ -2,13 +2,13 @@ import argparse
 from datetime import date, timedelta
 from typing import Any
 
-from garminconnect import GarminConnectNotFoundError
-
+from garmin_cli.activities import collect
 from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.dates import DATE_WORDS, check_range, parse_date
-from garmin_cli.errors import GarminCliError
+from garmin_cli.errors import not_found
 from garmin_cli.exercises import display_name
+from garmin_cli.output import compact
 
 # Workouts per `get_workouts` call, the library's default limit.
 PAGE = 100
@@ -42,7 +42,7 @@ def summarize(raw: dict[str, Any]) -> dict[str, Any]:
         "created": raw.get("createdDate"),
         "updated": raw.get("updateDate"),
     }
-    return {name: value for name, value in summary.items() if value is not None}
+    return compact(summary)
 
 
 def summarize_step(raw: dict[str, Any]) -> dict[str, Any]:
@@ -61,31 +61,20 @@ def summarize_step(raw: dict[str, Any]) -> dict[str, Any]:
     }
     if "workoutSteps" in raw:
         step["steps"] = [summarize_step(child) for child in raw["workoutSteps"]]
-    return {name: value for name, value in step.items() if value is not None}
+    return compact(step)
 
 
 def workouts(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
-    found: list[dict[str, Any]] = []
-    while len(found) < args.limit:
-        size = min(PAGE, args.limit - len(found))
-        page = client.get_workouts(len(found), size)
-        found += page
-        if len(page) < size:
-            break
+    found = collect(client.get_workouts, args.limit, PAGE)
     if args.raw:
         return found
     return [summarize(w) for w in found]
 
 
 def fetch_workout(client: GarminClient, workout_id: int) -> dict[str, Any]:
-    try:
+    with not_found(f"No workout with ID {workout_id}.", LIST_IDS):
         return client.get_workout_by_id(workout_id)
-    except GarminConnectNotFoundError:
-        raise GarminCliError(
-            f"No workout with ID {workout_id}.",
-            LIST_IDS,
-        ) from None
 
 
 def describe(raw: dict[str, Any]) -> dict[str, Any]:
@@ -178,4 +167,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         action="store_true",
         help="print the raw Garmin calendar items instead of the summary",
     )
-    calendar_parser.set_defaults(run=calendar, parser=calendar_parser)
+    calendar_parser.set_defaults(run=calendar)

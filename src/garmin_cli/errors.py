@@ -1,4 +1,8 @@
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from garminconnect import GarminConnectNotFoundError
 
 ISSUES = "https://github.com/PatrykPodworski/garmin-cli/issues"
 
@@ -16,3 +20,12 @@ def client_error(error: BaseException) -> int | None:
     if match := re.search(r"API Error (4\d\d)\b", str(error)):
         return int(match[1])
     return None
+
+
+@contextmanager
+def not_found(problem: str, action: str) -> Iterator[None]:
+    """Reports Garmin's 404 for an unknown ID as `garmin: <problem> <action>`."""
+    try:
+        yield
+    except GarminConnectNotFoundError:
+        raise GarminCliError(problem, action) from None

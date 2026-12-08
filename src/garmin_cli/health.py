@@ -11,6 +11,24 @@ def kilograms(grams: float | None) -> float | None:
     return None if grams is None else grams / 1000
 
 
+def weigh_ins(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every weigh-in in Garmin's answer, across its days."""
+    return [
+        metric
+        for day in data.get("dailyWeightSummaries", [])
+        for metric in day.get("allWeightMetrics", [])
+    ]
+
+
+def bp_readings(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every blood pressure reading in Garmin's answer, across its days."""
+    return [
+        reading
+        for day in data.get("measurementSummaries", [])
+        for reading in day.get("measurements", [])
+    ]
+
+
 def weight(args: argparse.Namespace, connect: Connect) -> Any:
     check_range(args.start, args.end, args.parser.fail)
     data = connect().get_weigh_ins(args.start.isoformat(), args.end.isoformat())
@@ -23,8 +41,7 @@ def weight(args: argparse.Namespace, connect: Connect) -> Any:
             "time": wall_clock(metric["date"]).strftime("%H:%M:%S"),
             "weight_kg": kilograms(metric.get("weight")),
         }
-        for day in data.get("dailyWeightSummaries", [])
-        for metric in day.get("allWeightMetrics", [])
+        for metric in weigh_ins(data)
     ]
 
 
@@ -46,11 +63,7 @@ def blood_pressure(args: argparse.Namespace, connect: Connect) -> Any:
     data = connect().get_blood_pressure(args.start.isoformat(), args.end.isoformat())
     if args.raw:
         return data
-    return [
-        bp_record(reading)
-        for day in data.get("measurementSummaries", [])
-        for reading in day.get("measurements", [])
-    ]
+    return [bp_record(reading) for reading in bp_readings(data)]
 
 
 def register(
@@ -81,4 +94,4 @@ def register(
         )
         add_range_arguments(list_parser, date.today())
         add_raw_argument(list_parser)
-        list_parser.set_defaults(run=run, parser=list_parser)
+        list_parser.set_defaults(run=run)

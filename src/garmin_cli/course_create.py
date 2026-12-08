@@ -11,6 +11,7 @@ from garmin_cli.arguments import local_name, source_of
 from garmin_cli.client import Connect
 from garmin_cli.courses import PRIVACY, summarize
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import note
 
 # The import result is not a save body: it holds null for every field Garmin fills in
 # on save, and lacks a start point, coordinate system and source type. Garmin answers
@@ -122,10 +123,9 @@ def create_course(args: argparse.Namespace, connect: Connect) -> Any:
             "rulePK": PRIVACY[args.privacy],
         }
     )
-    print(
-        f"garmin: Imported {source_of(args)} and saved it as course "
-        f'"{saved.get("courseName")}" (ID {saved["courseId"]}).',
-        file=sys.stderr,
+    note(
+        f"Imported {source_of(args)} and saved it as course "
+        f'"{saved.get("courseName")}" (ID {saved["courseId"]}).'
     )
     return summarize(saved, {type_id: key for key, type_id in types.items()})
 
@@ -161,4 +161,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         default="private",
         help="private or public (default: private)",
     )
-    create_parser.set_defaults(run=create_course, parser=create_parser)
+    create_parser.set_defaults(run=create_course)
