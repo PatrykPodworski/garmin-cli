@@ -228,13 +228,12 @@ def test_activity_not_synced(capsys: pytest.CaptureFixture[str]) -> None:
     assert result == {"id": 101, "laps": [], "hr_zones": []}
 
 
-class MissingActivity:
-    def get_activity(self, _activity_id: str) -> Any:
-        raise GarminConnectNotFoundError("Activity client error (404): Not Found")
-
-
 def test_activity_not_found_exits_1(capsys: pytest.CaptureFixture[str]) -> None:
-    client: Any = MissingActivity()
+    client = FakeClient(
+        get_activity=GarminConnectNotFoundError(
+            "Activity client error (404): Not Found"
+        )
+    )
 
     assert main(["activity", "view", "999"], connect=lambda: client) == 1
     out = capsys.readouterr()

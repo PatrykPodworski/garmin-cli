@@ -6,7 +6,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 import pytest
 import requests
@@ -21,14 +21,6 @@ from garminconnect import (
 from garmin_cli import output, stats
 from garmin_cli.cli import CliParser, build_parser, main, round_floats
 from garmin_cli.errors import GarminCliError
-
-
-class RaisingClient:
-    def __init__(self, error: BaseException) -> None:
-        self.error = error
-
-    def get_stats(self, _day: str) -> Any:
-        raise self.error
 
 
 def test_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
@@ -483,7 +475,7 @@ UNEXPECTED = (
 def test_error_exits_1_with_message(
     error: Exception, message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    client: Any = RaisingClient(error)
+    client = FakeClient(get_stats=error)
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -495,7 +487,7 @@ def test_expired_token_during_data_call(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("GARMINTOKENS", raising=False)
-    client: Any = RaisingClient(GarminConnectAuthenticationError("401"))
+    client = FakeClient(get_stats=GarminConnectAuthenticationError("401"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -513,7 +505,7 @@ def test_rejected_login_on_a_write_says_not_logged_in(
     monkeypatch.delenv("GARMINTOKENS", raising=False)
     # Writes call garminconnect's HTTP client, which raises a 401 or 403 as
     # a connection error after its own token refresh.
-    client: Any = RaisingClient(GarminConnectConnectionError(f"API Error {status}"))
+    client = FakeClient(get_stats=GarminConnectConnectionError(f"API Error {status}"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == f"garmin: {NOT_LOGGED_IN}\n"
@@ -521,7 +513,7 @@ def test_rejected_login_on_a_write_says_not_logged_in(
 
 def test_debug_reraises_rejected_request() -> None:
     error = GarminConnectConnectionError("API Error 400 - Invalid weight")
-    client: Any = RaisingClient(error)
+    client = FakeClient(get_stats=error)
 
     with pytest.raises(GarminConnectConnectionError) as raised:
         main(["--debug", "stats", "view"], connect=lambda: client)
@@ -532,8 +524,8 @@ def test_debug_reraises_rejected_request() -> None:
 def test_debug_keeps_network_error_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client: Any = RaisingClient(
-        GarminConnectConnectionError("API call HTTP error: API Error 500")
+    client = FakeClient(
+        get_stats=GarminConnectConnectionError("API call HTTP error: API Error 500")
     )
 
     assert main(["--debug", "stats", "view"], connect=lambda: client) == 1
@@ -544,7 +536,7 @@ def test_debug_keeps_network_error_message(
 
 
 def test_debug_reraises_unexpected_error() -> None:
-    client: Any = RaisingClient(KeyError("x"))
+    client = FakeClient(get_stats=KeyError("x"))
 
     with pytest.raises(KeyError):
         main(["--debug", "stats", "view"], connect=lambda: client)
@@ -559,7 +551,7 @@ def test_debug_reraises_unexpected_error() -> None:
     ],
 )
 def test_debug_after_the_command_reraises_unexpected_error(argv: list[str]) -> None:
-    client: Any = RaisingClient(KeyError("x"))
+    client = FakeClient(get_stats=KeyError("x"))
 
     with pytest.raises(KeyError):
         main(argv, connect=lambda: client)
@@ -568,7 +560,7 @@ def test_debug_after_the_command_reraises_unexpected_error(argv: list[str]) -> N
 def test_without_debug_unexpected_error_is_one_line(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client: Any = RaisingClient(KeyError("x"))
+    client = FakeClient(get_stats=KeyError("x"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert (
@@ -580,14 +572,14 @@ def test_without_debug_unexpected_error_is_one_line(
 def test_debug_keeps_expected_error_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client: Any = RaisingClient(GarminCliError("Not synced.", "Sync it."))
+    client = FakeClient(get_stats=GarminCliError("Not synced.", "Sync it."))
 
     assert main(["--debug", "stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == "garmin: Not synced. Sync it.\n"
 
 
 def test_interrupt_exits_1_with_one_line(capsys: pytest.CaptureFixture[str]) -> None:
-    client: Any = RaisingClient(KeyboardInterrupt())
+    client = FakeClient(get_stats=KeyboardInterrupt())
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -669,7 +661,7 @@ def test_error_message_hides_garmintokens(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("GARMINTOKENS", '{"fake": "token"}')
-    client: Any = RaisingClient(ValueError('bad tokens {"fake": "token"}'))
+    client = FakeClient(get_stats=ValueError('bad tokens {"fake": "token"}'))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == (
@@ -683,7 +675,7 @@ def test_long_garmintokens_hidden_before_the_cap(
 ) -> None:
     tokens = '{"di_token": "' + "f" * 120 + '"}'
     monkeypatch.setenv("GARMINTOKENS", tokens)
-    client: Any = RaisingClient(RuntimeError(f"bad {tokens}"))
+    client = FakeClient(get_stats=RuntimeError(f"bad {tokens}"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == (
@@ -696,7 +688,7 @@ def test_garmintokens_with_question_mark_hidden(
 ) -> None:
     tokens = '{"a": "x?y", "b": "fake-secret"}'
     monkeypatch.setenv("GARMINTOKENS", tokens)
-    client: Any = RaisingClient(RuntimeError(f"bad {tokens}"))
+    client = FakeClient(get_stats=RuntimeError(f"bad {tokens}"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == (

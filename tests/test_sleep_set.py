@@ -40,11 +40,6 @@ SPRING = night_with(  # CET (+1) to CEST (+2) at 02:00
 )
 
 
-class FailingHttp:
-    def put(self, *_args: Any, **_kwargs: Any) -> Any:
-        raise GarminConnectConnectionError("API Error 400 - Bad request")
-
-
 def sleep_client(night: dict[str, Any] = SET_NIGHT) -> FakeClient:
     client = FakeClient(get_sleep_data=night, put={})
     # garminconnect's HTTP client is `Garmin.client`; the fake records both.
@@ -301,7 +296,9 @@ def test_sleep_set_without_offset_exits_before_the_put(
 
 def test_sleep_set_garmin_error_on_put(capsys: pytest.CaptureFixture[str]) -> None:
     client = sleep_client()
-    client.client = FailingHttp()
+    client.responses["put"] = GarminConnectConnectionError(
+        "API Error 400 - Bad request"
+    )
 
     assert (
         run_sleep(client, "set", "2026-07-05", "--start", "23:10", "--end", "06:45")
@@ -313,7 +310,7 @@ def test_sleep_set_garmin_error_on_put(capsys: pytest.CaptureFixture[str]) -> No
         "garmin: Garmin Connect rejected the request (HTTP 400). Check the values you "
         "gave, or rerun with --debug to see Garmin's response.\n"
     )
-    assert [call[0] for call in client.calls] == ["get_sleep_data"]
+    assert [call[0] for call in client.calls] == ["get_sleep_data", "put"]
 
 
 def test_sleep_set_help(capsys: pytest.CaptureFixture[str]) -> None:
