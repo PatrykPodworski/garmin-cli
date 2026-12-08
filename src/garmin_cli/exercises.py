@@ -6,7 +6,7 @@ from typing import Any
 
 from garminconnect.exercises import EXERCISES
 
-from garmin_cli.activities import positive_int
+from garmin_cli.arguments import add_limit_argument
 from garmin_cli.client import Connect
 
 
@@ -109,10 +109,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         type=category,
         help=f"only exercises in this category, one of: {', '.join(CATEGORIES)}",
     )
-    list_parser.add_argument(
-        "--limit",
-        type=positive_int,
-        default=20,
-        help="max exercises to return (default: 20)",
-    )
+    add_limit_argument(list_parser, "exercises")
     list_parser.set_defaults(run=exercise_list)

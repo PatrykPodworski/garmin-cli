@@ -3,7 +3,7 @@ import sys
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.workouts import fetch_workout, workout_id
+from garmin_cli.workouts import add_workout_id, fetch_workout
 
 
 def delete_workout(args: argparse.Namespace, connect: Connect) -> Any:
@@ -27,9 +27,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "deleted.",
         epilog="example:\n  garmin workout delete 987654321 --dry-run",
     )
-    delete_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workout list'"
-    )
+    add_workout_id(delete_parser)
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the workout, delete nothing"
     )

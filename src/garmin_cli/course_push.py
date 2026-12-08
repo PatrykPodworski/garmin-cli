@@ -3,7 +3,7 @@ import sys
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.courses import course_id, fetch_course
+from garmin_cli.courses import add_course_id, fetch_course
 from garmin_cli.devices import device_id, find_device
 
 
@@ -61,9 +61,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "the watch: the watch gets it on its next sync.",
         epilog="example:\n  garmin course push 1234567 --device 3456789012",
     )
-    push_parser.add_argument(
-        "id", type=course_id, help="course ID from 'garmin course list'"
-    )
+    add_course_id(push_parser)
     push_parser.add_argument(
         "--device",
         type=device_id,

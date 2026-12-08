@@ -4,26 +4,24 @@ from typing import Any
 
 from garminconnect import GarminConnectNotFoundError
 
-from garmin_cli.activities import positive_int
+from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
-from garmin_cli.dates import check_range, parse_date
+from garmin_cli.dates import DATE_WORDS, check_range, parse_date
 from garmin_cli.errors import GarminCliError
 from garmin_cli.exercises import display_name
 
 # Workouts per `get_workouts` call, the library's default limit.
 PAGE = 100
+LIST_IDS = "Run 'garmin workout list' to list IDs."
 
 
-def workout_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(
-            f"Invalid workout ID '{value}'. Run 'garmin workout list' to list IDs."
-        )
-    return number
+workout_id = positive_id("workout", LIST_IDS)
+
+
+def add_workout_id(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "id", type=workout_id, help="workout ID from 'garmin workout list'"
+    )
 
 
 def workout_name(value: str) -> str:
@@ -86,7 +84,7 @@ def fetch_workout(client: GarminClient, workout_id: int) -> dict[str, Any]:
     except GarminConnectNotFoundError:
         raise GarminCliError(
             f"No workout with ID {workout_id}.",
-            "Run 'garmin workout list' to list IDs.",
+            LIST_IDS,
         ) from None
 
 
@@ -144,15 +142,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "count (default 20).",
         epilog="example:\n  garmin workout list --limit 5",
     )
-    list_parser.add_argument(
-        "--limit",
-        type=positive_int,
-        default=20,
-        help="max workouts to return (default: 20)",
-    )
-    list_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_limit_argument(list_parser, "workouts")
+    add_raw_argument(list_parser)
     list_parser.set_defaults(run=workouts)
     view_parser = commands.add_parser(
         "view",
@@ -160,12 +151,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="One workout from the workout library by its ID, with its steps.",
         epilog="example:\n  garmin workout view 987654321",
     )
-    view_parser.add_argument(
-        "id", type=workout_id, help="workout ID from 'garmin workout list'"
-    )
-    view_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_workout_id(view_parser)
+    add_raw_argument(view_parser)
     view_parser.set_defaults(run=workout)
     calendar_parser = commands.add_parser(
         "calendar",
@@ -184,7 +171,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
             metavar="DATE",
             default=default,
             type=parse_date,
-            help=f"today | yesterday | tomorrow | YYYY-MM-DD (default: {shown})",
+            help=f"{DATE_WORDS} (default: {shown})",
         )
     calendar_parser.add_argument(
         "--raw",

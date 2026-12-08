@@ -1,6 +1,7 @@
 import argparse
 from typing import Any
 
+from garmin_cli.arguments import add_raw_argument
 from garmin_cli.client import Connect
 from garmin_cli.dates import add_date_argument
 from garmin_cli.errors import GarminCliError
@@ -39,7 +40,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         epilog="example:\n  garmin stats view yesterday",
     )
     add_date_argument(view_parser)
-    view_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_raw_argument(view_parser)
     view_parser.set_defaults(run=stats)

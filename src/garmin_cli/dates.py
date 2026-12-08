@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import NoReturn
 
 LOCALTIME = Path("/etc/localtime")
+# The words every date argument takes, as its help text shows them.
+DATE_WORDS = "today | yesterday | tomorrow | YYYY-MM-DD"
 
 
 def parse_date(value: str) -> date:
@@ -80,7 +82,7 @@ def add_date_argument(parser: argparse._ActionsContainer) -> None:
         nargs="?",
         default=date.today(),
         type=parse_date,
-        help="today | yesterday | tomorrow | YYYY-MM-DD (default: today)",
+        help=f"{DATE_WORDS} (default: today)",
     )
 
 
@@ -93,7 +95,7 @@ def check_range(
 
 
 def add_range_arguments(parser: argparse.ArgumentParser, default: date | None) -> None:
-    help = "today | yesterday | tomorrow | YYYY-MM-DD"
+    help = DATE_WORDS
     if default:
         help += " (default: today)"
     for flag, dest in (("--from", "start"), ("--to", "end")):

@@ -2,7 +2,7 @@ import argparse
 import sys
 from typing import Any
 
-from garmin_cli.activities import activity_id, fetch_activity
+from garmin_cli.activities import add_activity_id, fetch_activity
 from garmin_cli.client import Connect
 
 
@@ -30,9 +30,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--dry-run shows what would be deleted.",
         epilog="example:\n  garmin activity delete 1234567890 --dry-run",
     )
-    delete_parser.add_argument(
-        "id", type=activity_id, help="activity ID from 'garmin activity list'"
-    )
+    add_activity_id(delete_parser)
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the activity, delete nothing"
     )

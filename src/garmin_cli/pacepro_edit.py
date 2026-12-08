@@ -5,7 +5,7 @@ from typing import Any
 from garmin_cli.activities import nonblank_name
 from garmin_cli.client import Connect
 from garmin_cli.courses import fetch_course
-from garmin_cli.pacepro import fetch_plan, plan_id, plan_path, show
+from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path, show
 from garmin_cli.pacepro_create import (
     elevation_track,
     goal_pace,
@@ -74,9 +74,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "splits.",
         epilog="example:\n  garmin pacepro edit 7654321 --goal-pace 5:30",
     )
-    edit_parser.add_argument(
-        "id", type=plan_id, help="plan ID from 'garmin pacepro list'"
-    )
+    add_pacepro_id(edit_parser)
     edit_parser.add_argument("--name", type=nonblank_name, help="new plan name")
     goal = edit_parser.add_mutually_exclusive_group()
     goal.add_argument("--goal-time", type=goal_time, help="finish time, H:MM:SS")

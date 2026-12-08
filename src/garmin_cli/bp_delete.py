@@ -2,23 +2,15 @@ import argparse
 import sys
 from typing import Any
 
+from garmin_cli.arguments import positive_id
 from garmin_cli.client import Connect
-from garmin_cli.dates import parse_date
+from garmin_cli.dates import DATE_WORDS, parse_date
 from garmin_cli.errors import GarminCliError
 from garmin_cli.health import bp_record
 
-
-def reading_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(
-            f"Invalid reading ID '{value}'. "
-            "Run 'garmin bp list --from DATE --to DATE' to list IDs."
-        )
-    return number
+reading_id = positive_id(
+    "reading", "Run 'garmin bp list --from DATE --to DATE' to list IDs."
+)
 
 
 def delete_bp(args: argparse.Namespace, connect: Connect) -> Any:
@@ -65,7 +57,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--date",
         required=True,
         type=parse_date,
-        help="date of the reading: today | yesterday | tomorrow | YYYY-MM-DD",
+        help=f"date of the reading: {DATE_WORDS}",
     )
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the reading, delete nothing"

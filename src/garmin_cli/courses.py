@@ -4,7 +4,7 @@ from typing import Any
 
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 
-from garmin_cli.activities import positive_int
+from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
 
@@ -13,14 +13,13 @@ PRIVACY = {"public": 1, "private": 2}
 LIST_IDS = "Run 'garmin course list' to list IDs."
 
 
-def course_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"Invalid course ID '{value}'. {LIST_IDS}")
-    return number
+course_id = positive_id("course", LIST_IDS)
+
+
+def add_course_id(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "id", type=course_id, help="course ID from 'garmin course list'"
+    )
 
 
 def type_keys(client: GarminClient) -> dict[int, str]:
@@ -95,15 +94,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="The courses saved in Garmin Connect, in Garmin's order.",
         epilog="example:\n  garmin course list --limit 5",
     )
-    list_parser.add_argument(
-        "--limit",
-        type=positive_int,
-        default=20,
-        help="max courses to return (default: 20)",
-    )
-    list_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_limit_argument(list_parser, "courses")
+    add_raw_argument(list_parser)
     list_parser.set_defaults(run=course_list)
     view_parser = commands.add_parser(
         "view",
@@ -112,10 +104,6 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "elevation and privacy.",
         epilog="example:\n  garmin course view 1234567",
     )
-    view_parser.add_argument(
-        "id", type=course_id, help="course ID from 'garmin course list'"
-    )
-    view_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_course_id(view_parser)
+    add_raw_argument(view_parser)
     view_parser.set_defaults(run=course_view)

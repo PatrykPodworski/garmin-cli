@@ -6,17 +6,14 @@ from pathlib import Path
 from typing import Any, NoReturn, cast
 
 from garmin_cli import strength
+from garmin_cli.arguments import source_of
 from garmin_cli.client import Connect
-from garmin_cli.dates import parse_date
+from garmin_cli.dates import DATE_WORDS, parse_date
 from garmin_cli.steps import EXAMPLE, parse_steps
 from garmin_cli.workout_schedule import schedule
 from garmin_cli.workouts import workout_name
 
 REQUIRED_KEYS = ("workoutName", "sportType", "workoutSegments")
-
-
-def source_of(args: argparse.Namespace) -> str:
-    return "stdin" if args.file == "-" else f"'{args.file}'"
 
 
 def read_json(args: argparse.Namespace) -> Any:
@@ -160,7 +157,6 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--schedule",
         type=parse_date,
         metavar="DATE",
-        help="today | yesterday | tomorrow | YYYY-MM-DD: put the workout on the "
-        "calendar",
+        help=f"{DATE_WORDS}: put the workout on the calendar",
     )
     create_parser.set_defaults(run=create_workout, parser=create_parser)

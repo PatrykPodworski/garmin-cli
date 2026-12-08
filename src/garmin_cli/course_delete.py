@@ -3,7 +3,7 @@ import sys
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.courses import course_id, course_plans, course_write, fetch_course
+from garmin_cli.courses import add_course_id, course_plans, course_write, fetch_course
 
 
 def plan_label(plan: dict[str, Any]) -> str:
@@ -37,9 +37,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "deleted.",
         epilog="example:\n  garmin course delete 1234567 --dry-run",
     )
-    delete_parser.add_argument(
-        "id", type=course_id, help="course ID from 'garmin course list'"
-    )
+    add_course_id(delete_parser)
     delete_parser.add_argument(
         "--dry-run", action="store_true", help="show the course, delete nothing"
     )

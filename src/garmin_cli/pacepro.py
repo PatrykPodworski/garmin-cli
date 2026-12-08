@@ -3,7 +3,7 @@ from typing import Any
 
 from garminconnect import GarminConnectNotFoundError
 
-from garmin_cli.activities import positive_int
+from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
 
@@ -23,16 +23,11 @@ def plan_path(plan_id: int) -> str:
     return f"/course-service/pacebands/{plan_id}"
 
 
-def plan_id(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        number = 0
-    if number < 1:
-        raise argparse.ArgumentTypeError(
-            f"Invalid PacePro plan ID '{value}'. {LIST_IDS}"
-        )
-    return number
+plan_id = positive_id("PacePro plan", LIST_IDS)
+
+
+def add_pacepro_id(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("id", type=plan_id, help="plan ID from 'garmin pacepro list'")
 
 
 def pace(speed: float | None) -> int | None:
@@ -108,15 +103,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         f"Read-only. {UI_ONLY}",
         epilog="example:\n  garmin pacepro list --limit 5",
     )
-    list_parser.add_argument(
-        "--limit",
-        type=positive_int,
-        default=20,
-        help="max plans to return (default: 20)",
-    )
-    list_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_limit_argument(list_parser, "plans")
+    add_raw_argument(list_parser)
     list_parser.set_defaults(run=pacepro_list)
     view_parser = commands.add_parser(
         "view",
@@ -125,10 +113,6 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         f"Read-only. {UI_ONLY}",
         epilog="example:\n  garmin pacepro view 7654321",
     )
-    view_parser.add_argument(
-        "id", type=plan_id, help="plan ID from 'garmin pacepro list'"
-    )
-    view_parser.add_argument(
-        "--raw", action="store_true", help="print the full Garmin response"
-    )
+    add_pacepro_id(view_parser)
+    add_raw_argument(view_parser)
     view_parser.set_defaults(run=pacepro_view)
