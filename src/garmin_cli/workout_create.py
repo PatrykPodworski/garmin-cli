@@ -8,7 +8,9 @@ from typing import Any, NoReturn, cast
 from garmin_cli import strength
 from garmin_cli.client import Connect
 from garmin_cli.dates import parse_date
+from garmin_cli.steps import EXAMPLE, parse_steps
 from garmin_cli.workout_schedule import schedule
+from garmin_cli.workouts import workout_name
 
 REQUIRED_KEYS = ("workoutName", "sportType", "workoutSegments")
 
@@ -61,8 +63,32 @@ def read_strength(args: argparse.Namespace) -> dict[str, Any]:
         fail(f"{error.where} in {source_of(args)} {error.problem}")
 
 
+def check_strength(args: argparse.Namespace) -> None:
+    if args.strength and args.file is None:
+        args.parser.fail(
+            "Option '--strength' reads its workout from --file. Add --file FILE, or "
+            "drop --strength to give steps."
+        )
+
+
+def create_input(args: argparse.Namespace) -> dict[str, Any]:
+    see = f"Run '{args.parser.prog} --help'."
+    check_strength(args)
+    if args.file is not None:
+        if args.name is not None:
+            args.parser.fail(f"Give either NAME and STEPS or --file, not both. {see}")
+        return read_strength(args) if args.strength else read_workout(args)
+    if args.name is None:
+        args.parser.fail(
+            f"Missing NAME and STEPS, or --file, for '{args.parser.prog}'. {see}"
+        )
+    if args.steps is None:
+        args.parser.fail(f"Missing STEPS for '{args.parser.prog}'. {see}")
+    return {"workoutName": args.name, **args.steps}
+
+
 def create_workout(args: argparse.Namespace, connect: Connect) -> Any:
-    workout = read_strength(args) if args.strength else read_workout(args)
+    workout = create_input(args)
     client = connect()
     created = client.upload_workout(workout)
     workout_id = created["workoutId"]
@@ -99,17 +125,30 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     create_parser = commands.add_parser(
         "create",
         help="save a workout to the workout library",
-        description="Saves a workout in Garmin's own JSON format to the Garmin "
-        "Connect workout library and prints its ID. --strength reads a short strength "
-        "workout file instead. --schedule also puts the workout on the calendar, and "
-        "the watch gets it on its next sync.",
-        epilog="example:\n  garmin workout create --file intervals.json --schedule "
-        "2026-07-10",
+        description="Saves a workout to the Garmin Connect workout library and prints "
+        "its ID. Give a running workout as NAME and STEPS, or --file with a workout "
+        "in Garmin's own JSON format. --strength reads a short strength workout file "
+        "instead. --schedule also puts the workout on the calendar, and the watch gets "
+        "it on its next sync.",
+        epilog="example:\n  garmin workout create Intervals 'warmup 10min; 6x(run 400m "
+        "@3:50-4:00; recovery 90s); cooldown 10min' --schedule tomorrow",
+    )
+    create_parser.add_argument(
+        "name", nargs="?", metavar="NAME", type=workout_name, help="workout name"
+    )
+    create_parser.add_argument(
+        "steps",
+        nargs="?",
+        metavar="STEPS",
+        type=parse_steps,
+        help="running steps separated by ';', each KIND END [@TARGET]: KIND warmup | "
+        "run | recovery | cooldown, END a time (90s, 10min, 1h), a distance (400m, "
+        "5km) or lap, TARGET a pace range per km (@3:50-4:00) or a heart-rate zone "
+        f"(@z2); Nx(...) repeats the steps inside, like '{EXAMPLE}'",
     )
     create_parser.add_argument(
         "--file",
-        required=True,
-        help="workout JSON file, or - to read stdin",
+        help="workout JSON file instead of NAME and STEPS, or - to read stdin",
     )
     create_parser.add_argument(
         "--strength",

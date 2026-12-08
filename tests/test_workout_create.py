@@ -269,18 +269,62 @@ def test_workout_create_missing_key_exits_2(
     assert client.calls == []
 
 
-def test_workout_create_missing_file_option_exits_2(
+def test_workout_create_from_name_and_steps_schedules_it(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    result = run(["workout", "create"], add_client(), capsys)
+    client = add_client()
 
-    assert result == (
-        2,
-        "",
-        "garmin: Missing --file for 'garmin workout create'. Run 'garmin workout "
-        "create "
-        "--help'.\n",
+    code, _, err = run(
+        ["workout", "create", "Easy Intervals", "run 5km", "--schedule", "2026-10-11"],
+        client,
+        capsys,
     )
+
+    assert code == 0
+    assert err == (
+        'garmin: Created workout "Easy Intervals" (ID 555) and scheduled it for '
+        "2026-10-11.\n"
+    )
+    assert [call[0] for call in client.calls] == ["upload_workout", "schedule_workout"]
+    assert client.calls[0][1][0]["workoutName"] == "Easy Intervals"
+
+
+HELP = "Run 'garmin workout create --help'."
+
+
+@pytest.mark.parametrize(
+    ("words", "message"),
+    [
+        ([], f"Missing NAME and STEPS, or --file, for 'garmin workout create'. {HELP}"),
+        (["Easy Intervals"], f"Missing STEPS for 'garmin workout create'. {HELP}"),
+        (
+            ["Easy Intervals", "run 5km", "--file", "workout.json"],
+            f"Give either NAME and STEPS or --file, not both. {HELP}",
+        ),
+        (
+            ["Easy Intervals", "--file", "workout.json"],
+            f"Give either NAME and STEPS or --file, not both. {HELP}",
+        ),
+        (
+            ["Easy Intervals", "run 5km", "--strength"],
+            "Option '--strength' reads its workout from --file. Add --file FILE, or "
+            "drop --strength to give steps.",
+        ),
+        (
+            [" ", "run 5km"],
+            "The workout name is empty. Give a name, like 'Intervals'.",
+        ),
+    ],
+)
+def test_workout_create_invalid_input_exits_2_without_calls(
+    capsys: pytest.CaptureFixture[str], words: list[str], message: str
+) -> None:
+    client = add_client()
+
+    result = run(["workout", "create", *words], client, capsys)
+
+    assert result == (2, "", f"garmin: {message}\n")
+    assert client.calls == []
 
 
 def test_workout_create_upload_error_exits_1(
