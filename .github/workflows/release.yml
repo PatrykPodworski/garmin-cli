@@ -1,0 +1,19 @@
+name: Release tag
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  tag-matches-version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner's python3 (3.12) has tomllib; the script needs nothing else.
+      - run: python3 scripts/check_release_tag.py "$GITHUB_REF_NAME"
