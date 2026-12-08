@@ -59,6 +59,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Queues a saved course for one device, like 'Send to Device' in "
         "Garmin Connect. Garmin accepting the message does not mean the course is on "
         "the watch: the watch gets it on its next sync.",
+        epilog="example:\n  garmin course push 1234567 --device 3456789012",
     )
     push_parser.add_argument(
         "id", type=course_id, help="course ID from 'garmin course list'"

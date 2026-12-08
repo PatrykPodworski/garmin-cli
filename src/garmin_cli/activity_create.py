@@ -126,6 +126,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Creates a private manual activity on Garmin Connect, or "
         "uploads a FIT, GPX or TCX file with --file, and prints the activity as "
         "'garmin activity view ID' does.",
+        epilog="example:\n  garmin activity create --type running --start '2026-07-05 "
+        "07:00' --duration 35 --distance 7",
     )
     create_parser.add_argument(
         "--file",

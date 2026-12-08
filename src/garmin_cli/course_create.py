@@ -145,6 +145,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Imports a GPX file into Garmin Connect and saves it as a "
         "course. The import alone saves nothing and has no ID; the saved course gets "
         "the ID that 'garmin course view' takes.",
+        epilog="example:\n  garmin course create --file hills.gpx --name 'Hill "
+        "repeats' --type trail_running",
     )
     create_parser.add_argument(
         "--file", required=True, help="GPX file, or - to read stdin"

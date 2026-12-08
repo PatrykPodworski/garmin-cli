@@ -50,7 +50,13 @@ def create_weight(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    create_parser = commands.add_parser("create", help="log a weigh-in")
+    create_parser = commands.add_parser(
+        "create",
+        help="log a weigh-in",
+        description="Logs a weigh-in to Garmin Connect, in kilograms or with --unit "
+        "lbs, at the --at local time or now.",
+        epilog="example:\n  garmin weight create 82.4 --at '2026-07-05 07:30'",
+    )
     create_parser.add_argument("weight", type=positive_weight, help="e.g. 82.4")
     create_parser.add_argument(
         "--at",

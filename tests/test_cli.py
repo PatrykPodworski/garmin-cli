@@ -3,6 +3,7 @@ import importlib.metadata
 import io
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any, cast
@@ -79,6 +80,26 @@ def test_help_command_covers_every_command(capsys: pytest.CaptureFixture[str]) -
         shown = help_output(["help", *path], capsys)
         assert shown.startswith(f"usage: garmin {' '.join(path)}"), path
         assert shown == help_output([*path, "--help"], capsys), path
+
+
+def test_every_command_help_has_a_description_and_an_example_that_parses(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    leaves = [path for path in command_paths() if len(path) == 2 or path == ["help"]]
+
+    assert len(leaves) == 39
+    for path in leaves:
+        shown = help_output(["help", *path], capsys)
+        example = re.search(r"\nexample:\n  (garmin .+)\n$", shown)
+        assert example, path
+        words = shlex.split(example[1])[1:]
+        assert words[: len(path)] == path, example[1]
+        # Parsing alone exits 2 on a bad example and never calls Garmin.
+        build_parser().parse_args(words)
+        command = build_parser()
+        for word in path:
+            command = cast(CliParser, command.commands[word])
+        assert command.description, path
 
 
 @pytest.mark.parametrize(

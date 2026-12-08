@@ -155,6 +155,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Training readiness and its factors, training status and "
         "load, recovery time and HRV status for one day. A section the watch does "
         "not record is null.",
+        epilog="example:\n  garmin recovery view today",
     )
     add_date_argument(view_parser)
     view_parser.add_argument(

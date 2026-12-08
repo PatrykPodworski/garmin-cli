@@ -93,6 +93,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "list",
         help="saved courses",
         description="The courses saved in Garmin Connect, in Garmin's order.",
+        epilog="example:\n  garmin course list --limit 5",
     )
     list_parser.add_argument(
         "--limit",
@@ -109,6 +110,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="one saved course",
         description="One saved course by its ID: name, activity type, distance, "
         "elevation and privacy.",
+        epilog="example:\n  garmin course view 1234567",
     )
     view_parser.add_argument(
         "id", type=course_id, help="course ID from 'garmin course list'"

@@ -42,6 +42,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="rename a course or change its privacy",
         description="Changes a course's name or privacy in Garmin Connect. Only the "
         "options given change; the track, elevation and other fields stay as they are.",
+        epilog="example:\n  garmin course edit 1234567 --name 'Hill repeats' "
+        "--privacy public",
     )
     edit_parser.add_argument(
         "id", type=course_id, help="course ID from 'garmin course list'"

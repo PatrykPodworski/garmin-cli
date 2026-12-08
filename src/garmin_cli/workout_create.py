@@ -103,6 +103,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "Connect workout library and prints its ID. --strength reads a short strength "
         "workout file instead. --schedule also puts the workout on the calendar, and "
         "the watch gets it on its next sync.",
+        epilog="example:\n  garmin workout create --file intervals.json --schedule "
+        "2026-07-10",
     )
     create_parser.add_argument(
         "--file",

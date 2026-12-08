@@ -104,6 +104,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "every km and the website's default pacing: even effort, slower on climbs, "
         "faster on descents. Each run saves a new plan. --dry-run prints the plan "
         "without saving it.",
+        epilog="example:\n  garmin pacepro create --course 1234567 --goal-time "
+        "0:55:00 --dry-run",
     )
     create_parser.add_argument(
         "--course",

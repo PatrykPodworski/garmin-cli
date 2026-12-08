@@ -28,6 +28,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="delete an activity",
         description="Deletes an activity from Garmin Connect without asking. "
         "--dry-run shows what would be deleted.",
+        epilog="example:\n  garmin activity delete 1234567890 --dry-run",
     )
     delete_parser.add_argument(
         "id", type=activity_id, help="activity ID from 'garmin activity list'"

@@ -96,6 +96,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         'sorted by name. A name goes in the "exercise" key of a strength workout '
         "file. The catalog comes with the garminconnect library, so this command "
         "needs no login.",
+        epilog="example:\n  garmin exercise list --search 'bench press' --limit 5",
     )
     list_parser.add_argument(
         "--search",

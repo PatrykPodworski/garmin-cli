@@ -56,6 +56,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="delete a blood pressure reading",
         description="Deletes a blood pressure reading from Garmin Connect without "
         "asking. --dry-run shows what would be deleted.",
+        epilog="example:\n  garmin bp delete 1752345679012 --date 2026-07-05 --dry-run",
     )
     delete_parser.add_argument(
         "id", type=reading_id, help="reading ID from 'garmin bp list'"

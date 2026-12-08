@@ -152,5 +152,10 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     login_parser = commands.add_parser(
         "login",
         help="log in as GARMIN_EMAIL with the Keychain password, save tokens",
+        description="Logs in to Garmin Connect as GARMIN_EMAIL with the password "
+        "stored in the macOS Keychain (service 'garmin'), asks for an MFA code when "
+        "the account has one, and saves the tokens to ~/.garminconnect or the "
+        "GARMINTOKENS path.",
+        epilog="example:\n  garmin auth login",
     )
     login_parser.set_defaults(run=login)

@@ -130,7 +130,11 @@ def calendar(args: argparse.Namespace, connect: Connect) -> Any:
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     list_parser = commands.add_parser(
-        "list", help="workouts in the workout library, newest first"
+        "list",
+        help="workouts in the workout library, newest first",
+        description="Workouts in the workout library, newest first. --limit caps the "
+        "count (default 20).",
+        epilog="example:\n  garmin workout list --limit 5",
     )
     list_parser.add_argument(
         "--limit",
@@ -142,7 +146,12 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "--raw", action="store_true", help="print the full Garmin response"
     )
     list_parser.set_defaults(run=workouts)
-    view_parser = commands.add_parser("view", help="one workout with its steps")
+    view_parser = commands.add_parser(
+        "view",
+        help="one workout with its steps",
+        description="One workout from the workout library by its ID, with its steps.",
+        epilog="example:\n  garmin workout view 987654321",
+    )
     view_parser.add_argument(
         "id", type=workout_id, help="workout ID from 'garmin workout list'"
     )
@@ -155,6 +164,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="workouts on the calendar, by date",
         description="Workouts on the Garmin Connect calendar, by date. Each entry "
         "has the schedule_id that 'garmin workout unschedule' takes.",
+        epilog="example:\n  garmin workout calendar --from 2026-07-01 --to 2026-07-31",
     )
     for flag, dest, default, shown in (
         ("--from", "start", date.today(), "today"),

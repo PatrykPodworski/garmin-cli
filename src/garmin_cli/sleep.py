@@ -79,6 +79,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         description="Garmin files a night under its wake-up date: `date` is the "
         "morning you woke up. --night-of DATE takes the lights-out date instead "
         "and shows the night that started on DATE.",
+        epilog="example:\n  garmin sleep view --night-of 2026-07-04",
     )
     add_night_arguments(view_parser)
     view_parser.add_argument(

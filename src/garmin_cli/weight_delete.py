@@ -54,6 +54,8 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         help="delete a weigh-in",
         description="Deletes a weigh-in from Garmin Connect without asking. "
         "--dry-run shows what would be deleted.",
+        epilog="example:\n  garmin weight delete 1752345678901 --date 2026-07-05 "
+        "--dry-run",
     )
     delete_parser.add_argument(
         "id", type=weigh_in_id, help="weigh-in ID from 'garmin weight list'"

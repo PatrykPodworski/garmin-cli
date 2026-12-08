@@ -63,6 +63,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         "end is on the wake-up date, and a start later than the end is on the "
         "evening before. Prints the updated night; Garmin may update the sleep score "
         "later.",
+        epilog="example:\n  garmin sleep set 2026-07-05 --start 23:10 --end 06:45",
     )
     add_night_arguments(set_parser)
     for flag in ("--start", "--end"):
