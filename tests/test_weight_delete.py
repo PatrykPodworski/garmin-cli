@@ -2,10 +2,8 @@ from datetime import date
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError
-
-from garmin_cli.cli import main
 
 WEIGH_INS = {
     "dailyWeightSummaries": [
@@ -23,17 +21,6 @@ WHAT = "the weigh-in of 2026-07-05 18:20 (71.23 kg)"
 
 def delete_client(weigh_ins: Any = WEIGH_INS, deleted: Any = None) -> FakeClient:
     return FakeClient(get_weigh_ins=weigh_ins, delete_weigh_in=deleted)
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_weight_delete_deletes_without_asking(

@@ -1,9 +1,9 @@
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectNotFoundError
-from test_pacepro import LIST_IDS, PLAN_PATH, run
+from test_pacepro import LIST_IDS, PLAN_PATH
 from test_pacepro_create import COURSE, SUMMARY, point
 
 # Made-up values in the shape Garmin stores a plan made on the website.

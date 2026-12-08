@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient, fail_after
+from conftest import FakeClient, fail_after, run
 from garminconnect import GarminConnectConnectionError
 from test_sleep import NIGHT, run_sleep
 
@@ -38,11 +38,6 @@ SPRING = night_with(  # CET (+1) to CEST (+2) at 02:00
     sleepEndTimestampLocal=1774767600000,
     sleepEndTimestampGMT=1774760400000,
 )
-
-
-class FailingHttp:
-    def put(self, *_args: Any, **_kwargs: Any) -> Any:
-        raise GarminConnectConnectionError("API Error 400 - Bad request")
 
 
 def sleep_client(night: dict[str, Any] = SET_NIGHT) -> FakeClient:
@@ -251,11 +246,11 @@ def test_sleep_set_rejects_bad_arguments_before_any_call(
 ) -> None:
     client = sleep_client()
 
-    with pytest.raises(SystemExit) as exit:
-        run_sleep(client, "set", "2026-07-05", *argv)
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == f"garmin: {message}\n"
+    assert run(["sleep", "set", "2026-07-05", *argv], client, capsys) == (
+        2,
+        "",
+        f"garmin: {message}\n",
+    )
     assert client.calls == []
 
 
@@ -301,7 +296,9 @@ def test_sleep_set_without_offset_exits_before_the_put(
 
 def test_sleep_set_garmin_error_on_put(capsys: pytest.CaptureFixture[str]) -> None:
     client = sleep_client()
-    client.client = FailingHttp()
+    client.responses["put"] = GarminConnectConnectionError(
+        "API Error 400 - Bad request"
+    )
 
     assert (
         run_sleep(client, "set", "2026-07-05", "--start", "23:10", "--end", "06:45")
@@ -313,13 +310,12 @@ def test_sleep_set_garmin_error_on_put(capsys: pytest.CaptureFixture[str]) -> No
         "garmin: Garmin Connect rejected the request (HTTP 400). Check the values you "
         "gave, or rerun with --debug to see Garmin's response.\n"
     )
-    assert [call[0] for call in client.calls] == ["get_sleep_data"]
+    assert [call[0] for call in client.calls] == ["get_sleep_data", "put"]
 
 
 def test_sleep_set_help(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["sleep", "set", "--help"])
+    code, help, _err = run(["sleep", "set", "--help"], None, capsys)
 
-    help = capsys.readouterr().out
+    assert code == 0
     assert help.startswith("usage: garmin sleep set")
     assert "--start HH:MM" in help

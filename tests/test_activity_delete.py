@@ -1,28 +1,15 @@
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 from test_activities import DETAIL
-
-from garmin_cli.cli import main
 
 DELETED = 'garmin: Deleted "Morning Run" (2026-07-05 07:00).\n'
 
 
 def delete_client(detail: Any = DETAIL, deleted: Any = None) -> FakeClient:
     return FakeClient(get_activity=detail, delete_activity=deleted)
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_activity_delete_deletes_without_asking(

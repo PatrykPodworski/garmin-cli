@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from conftest import FakeClient, fail_after, run_json
+from conftest import FakeClient, fail_after, run, run_json
 from garminconnect import Garmin, GarminConnectConnectionError
 from test_activities import activity_client
 
@@ -49,18 +49,6 @@ def create_call(client: FakeClient) -> dict[str, Any]:
     assert len(calls) == 1
     payload: dict[str, Any] = calls[0][1][0]
     return payload
-
-
-def run_error(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    assert out.out == ""
-    return code, out.err
 
 
 def test_activity_create_creates_and_prints_the_activity(
@@ -198,7 +186,7 @@ def test_activity_create_without_time_zone_exits_2(
         (tmp_path / "localtime").symlink_to(target)
     client = add_client()
 
-    assert run_error([*ARGS, "--duration", "45"], client, capsys) == (2, NO_TIME_ZONE)
+    assert run([*ARGS, "--duration", "45"], client, capsys) == (2, "", NO_TIME_ZONE)
     assert client.calls == []
 
 
@@ -208,10 +196,11 @@ def test_activity_create_invalid_tz_option_exits_2(
 ) -> None:
     client = add_client()
 
-    code, err = run_error([*ARGS, "--duration", "45", *option], client, capsys)
+    code, out, err = run([*ARGS, "--duration", "45", *option], client, capsys)
 
-    assert (code, err) == (
+    assert (code, out, err) == (
         2,
+        "",
         f"garmin: Unknown time zone '{option[1]}'. Pass --tz with an IANA name, "
         "for example --tz Europe/Warsaw.\n",
     )
@@ -224,9 +213,9 @@ def test_activity_create_invalid_tz_variable_exits_2(
     monkeypatch.setenv("TZ", "CET-1CEST")
     client = add_client()
 
-    code, err = run_error([*ARGS, "--duration", "45"], client, capsys)
+    code, out, err = run([*ARGS, "--duration", "45"], client, capsys)
 
-    assert code == 2
+    assert (code, out) == (2, "")
     assert err.startswith("garmin: Unknown time zone 'CET-1CEST'.")
 
 
@@ -243,10 +232,11 @@ def test_activity_create_unknown_type_exits_2(
     client = add_client()
     argv = ["activity", "create", "--type", type_key, "--start", "2026-07-05 18:30"]
 
-    code, err = run_error([*argv, "--duration", "45"], client, capsys)
+    code, out, err = run([*argv, "--duration", "45"], client, capsys)
 
-    assert (code, err) == (
+    assert (code, out, err) == (
         2,
+        "",
         f"garmin: Unknown activity type '{type_key}'. {message}\n",
     )
     assert client.calls == [("get_activity_types", (), {})]
@@ -297,19 +287,20 @@ def test_activity_create_invalid_argument_exits_2(
 ) -> None:
     client = add_client()
 
-    code, err = run_error([*ARGS, "--duration", "45", *option], client, capsys)
+    code, out, err = run([*ARGS, "--duration", "45", *option], client, capsys)
 
-    assert (code, err) == (2, f"garmin: {message}\n")
+    assert (code, out, err) == (2, "", f"garmin: {message}\n")
     assert client.calls == []
 
 
 def test_activity_create_missing_options_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    code, err = run_error(["activity", "create"], add_client(), capsys)
+    code, out, err = run(["activity", "create"], add_client(), capsys)
 
-    assert (code, err) == (
+    assert (code, out, err) == (
         2,
+        "",
         "garmin: Missing --type, --start, --duration for 'garmin activity create'. "
         "Run 'garmin activity create --help'.\n",
     )
@@ -320,12 +311,13 @@ def test_activity_create_names_only_the_missing_options(
 ) -> None:
     client = add_client()
 
-    code, err = run_error(
+    code, out, err = run(
         ["activity", "create", "--start", "2026-07-05 18:30"], client, capsys
     )
 
-    assert (code, err) == (
+    assert (code, out, err) == (
         2,
+        "",
         "garmin: Missing --type, --duration for 'garmin activity create'. "
         "Run 'garmin activity create --help'.\n",
     )
@@ -337,9 +329,9 @@ def test_activity_create_garmin_error_exits_1(
 ) -> None:
     client = add_client(GarminConnectConnectionError("API Error 400 - Bad request"))
 
-    code, err = run_error([*ARGS, "--duration", "45"], client, capsys)
+    code, out, err = run([*ARGS, "--duration", "45"], client, capsys)
 
-    assert code == 1
+    assert (code, out) == (1, "")
     assert err == (
         "garmin: Garmin Connect rejected the request (HTTP 400). Check the values you "
         "gave, or rerun with --debug to see Garmin's response.\n"
@@ -375,9 +367,9 @@ def test_activity_create_read_back_error_keeps_the_id(
         GarminConnectConnectionError("Server error"),
     )
 
-    code, err = run_error([*ARGS, "--duration", "45"], client, capsys)
+    code, out, err = run([*ARGS, "--duration", "45"], client, capsys)
 
-    assert code == 1
+    assert (code, out) == (1, "")
     assert err == (
         'garmin: Created activity "Strength Training" (ID 101).\n'
         "garmin: Could not read activity 101 back. Run 'garmin activity view 101' "

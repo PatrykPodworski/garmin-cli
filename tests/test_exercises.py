@@ -1,37 +1,27 @@
 import json
 
 import pytest
-
-from garmin_cli.cli import main
-from garmin_cli.client import GarminClient
-
-
-def no_login() -> GarminClient:
-    raise AssertionError("exercise list logged in")
-
-
-def run_exercises(argv: list[str], capsys: pytest.CaptureFixture[str]) -> object:
-    assert main(["exercise", "list", *argv], connect=no_login) == 0
-    out = capsys.readouterr()
-    assert out.err == ""
-    return json.loads(out.out)
+from conftest import run
 
 
 def run_with_note(
     argv: list[str], capsys: pytest.CaptureFixture[str]
 ) -> tuple[object, str]:
-    assert main(["exercise", "list", *argv], connect=no_login) == 0
-    out = capsys.readouterr()
-    return json.loads(out.out), out.err
+    code, out, err = run(["exercise", "list", *argv], None, capsys)
+    assert code == 0
+    return json.loads(out), err
+
+
+def run_exercises(argv: list[str], capsys: pytest.CaptureFixture[str]) -> object:
+    result, note = run_with_note(argv, capsys)
+    assert note == ""
+    return result
 
 
 def fail_exercises(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
-    with pytest.raises(SystemExit) as exit:
-        main(["exercise", "list", *argv], connect=no_login)
-
-    out = capsys.readouterr()
-    assert (exit.value.code, out.out) == (2, "")
-    return out.err
+    code, out, err = run(["exercise", "list", *argv], None, capsys)
+    assert (code, out) == (2, "")
+    return err
 
 
 def test_search_matches_every_word_sorted_by_name(
@@ -202,11 +192,7 @@ def test_unknown_category_without_a_close_one_exits_2(
 def test_exercise_without_a_command_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["exercise"], connect=no_login)
-
-    out = capsys.readouterr()
-    assert (exit.value.code, out.out, out.err) == (
+    assert run(["exercise"], None, capsys) == (
         2,
         "",
         "garmin: No command given. Run 'garmin exercise <command>', one of: list.\n",

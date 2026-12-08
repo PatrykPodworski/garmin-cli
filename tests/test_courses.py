@@ -1,11 +1,8 @@
 import json
-from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectNotFoundError
-
-from garmin_cli.cli import main
 
 TYPES = [
     {"typeId": 1, "typeKey": "running"},
@@ -33,17 +30,6 @@ SHOWN = {
 SECOND = {"courseId": 222, "courseName": "Flat", "activityTypePk": 1, "rulePK": 1}
 SECOND_SHOWN = {"id": 222, "name": "Flat", "type": "running", "privacy": "public"}
 INVALID_ID = "Run 'garmin course list' to list IDs."
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_course_list_summarizes_each_course(

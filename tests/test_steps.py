@@ -2,7 +2,8 @@ import json
 from typing import Any
 
 import pytest
-from test_workout_create import CREATED_LINE, SHOWN, add_client, run
+from conftest import run
+from test_workout_create import CREATED_LINE, SHOWN, add_client
 
 EXAMPLE = "warmup 10min; 6x(run 400m @3:50-4:00; recovery 90s); cooldown 10min"
 RUNNING = {"sportTypeId": 1, "sportTypeKey": "running", "displayOrder": 1}

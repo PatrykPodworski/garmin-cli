@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient, run_json
+from conftest import FakeClient, run, run_json
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
 
 from garmin_cli.cli import main
@@ -113,20 +113,34 @@ def test_activities_recent_by_type(capsys: pytest.CaptureFixture[str]) -> None:
     assert client.calls == [("get_activities", (0, 20), {"activitytype": "cycling"})]
 
 
-def test_activities_to_without_from(capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    ("argv", "call"),
+    [
+        pytest.param(
+            ["--to", "2026-07-05"],
+            search(startDate="2000-01-01", endDate="2026-07-05"),
+            id="to-without-from",
+        ),
+        pytest.param(
+            ["--from", "2026-07-01"],
+            search(startDate="2026-07-01"),
+            id="from-without-to",
+        ),
+        pytest.param(
+            ["--from", "2026-07-05", "--to", "2026-07-05"],
+            search(startDate="2026-07-05", endDate="2026-07-05"),
+            id="same-day",
+        ),
+    ],
+)
+def test_activities_range_edges(
+    argv: list[str], call: tuple[Any, ...], capsys: pytest.CaptureFixture[str]
+) -> None:
     client = FakeClient(connectapi=[RUN])
 
-    run_json(["activity", "list", "--to", "2026-07-05"], client, capsys)
+    run_json(["activity", "list", *argv], client, capsys)
 
-    assert client.calls == [search(startDate="2000-01-01", endDate="2026-07-05")]
-
-
-def test_activities_from_without_to(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(connectapi=[RUN])
-
-    run_json(["activity", "list", "--from", "2026-07-01"], client, capsys)
-
-    assert client.calls == [search(startDate="2026-07-01")]
+    assert client.calls == [call]
 
 
 def test_activities_without_type(capsys: pytest.CaptureFixture[str]) -> None:
@@ -228,13 +242,12 @@ def test_activity_not_synced(capsys: pytest.CaptureFixture[str]) -> None:
     assert result == {"id": 101, "laps": [], "hr_zones": []}
 
 
-class MissingActivity:
-    def get_activity(self, _activity_id: str) -> Any:
-        raise GarminConnectNotFoundError("Activity client error (404): Not Found")
-
-
 def test_activity_not_found_exits_1(capsys: pytest.CaptureFixture[str]) -> None:
-    client: Any = MissingActivity()
+    client = FakeClient(
+        get_activity=GarminConnectNotFoundError(
+            "Activity client error (404): Not Found"
+        )
+    )
 
     assert main(["activity", "view", "999"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -255,20 +268,12 @@ def test_activity_raw(capsys: pytest.CaptureFixture[str]) -> None:
     assert result["hr_zones"][0]["zoneNumber"] == 1
 
 
-def never_connect() -> Any:
-    raise AssertionError("connect was called")
-
-
 @pytest.mark.parametrize("value", ["abc", "0", "-5", "1.5"])
 @pytest.mark.parametrize("extra", [[], ["--raw"]])
 def test_activity_invalid_id_exits_2_without_login(
     capsys: pytest.CaptureFixture[str], value: str, extra: list[str]
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["activity", "view", value, *extra], connect=never_connect)
-
-    out = capsys.readouterr()
-    assert (exit.value.code, out.out, out.err) == (
+    assert run(["activity", "view", value, *extra], None, capsys) == (
         2,
         "",
         f"garmin: Invalid activity ID '{value}'. Run 'garmin activity list' to list "
@@ -287,33 +292,14 @@ def test_activity_takes_id_1(capsys: pytest.CaptureFixture[str]) -> None:
 def test_activities_to_before_from_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    def connect() -> FakeClient:
-        raise AssertionError("connected")
+    argv = ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-04"]
 
-    with pytest.raises(SystemExit) as exit:
-        main(
-            ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-04"],
-            connect=connect,
-        )
-
-    assert exit.value.code == 2
-    assert capsys.readouterr() == (
+    assert run(argv, None, capsys) == (
+        2,
         "",
         "garmin: --to 2026-07-04 is before --from 2026-07-05. Give a --to on or after "
         "--from.\n",
     )
-
-
-def test_activities_same_day_range(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(connectapi=[RUN])
-
-    run_json(
-        ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-05"],
-        client,
-        capsys,
-    )
-
-    assert client.calls == [search(startDate="2026-07-05", endDate="2026-07-05")]
 
 
 class History:

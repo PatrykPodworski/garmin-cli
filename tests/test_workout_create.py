@@ -5,10 +5,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError
-
-from garmin_cli.cli import main
 
 WORKOUT = {
     "workoutName": "Easy Intervals",
@@ -54,17 +52,6 @@ def write(tmp_path: Path, text: str) -> str:
     path = tmp_path / "workout.json"
     path.write_text(text)
     return str(path)
-
-
-def run(
-    argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
-) -> tuple[int, str, str]:
-    try:
-        code = main(argv, connect=lambda: client)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    return code, out.out, out.err
 
 
 def test_workout_create_uploads_the_file_unchanged(

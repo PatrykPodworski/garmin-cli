@@ -2,9 +2,9 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-from test_pacepro import LIST_IDS, PLAN, PLAN_PATH, run
+from test_pacepro import LIST_IDS, PLAN, PLAN_PATH
 
 WATCH = {"deviceId": 3333, "displayName": "Test Watch", "productDisplayName": "Model"}
 SCALE = {"deviceId": 4444, "productDisplayName": "Test Scale"}

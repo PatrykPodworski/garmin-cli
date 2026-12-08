@@ -2,9 +2,9 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient, fail_after
+from conftest import FakeClient, fail_after, run
 from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
-from test_courses import COURSE, INVALID_ID, SHOWN, TYPES, run
+from test_courses import COURSE, INVALID_ID, SHOWN, TYPES
 
 
 def edit_client(course: Any = COURSE, saved: Any = COURSE) -> FakeClient:

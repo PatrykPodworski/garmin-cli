@@ -6,11 +6,11 @@ import re
 import shlex
 import sys
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 import pytest
 import requests
-from conftest import FakeClient, run_json
+from conftest import FakeClient, run, run_json
 from garminconnect import (
     GarminConnectAuthenticationError,
     GarminConnectConnectionError,
@@ -23,20 +23,9 @@ from garmin_cli.cli import CliParser, build_parser, main, round_floats
 from garmin_cli.errors import GarminCliError
 
 
-class RaisingClient:
-    def __init__(self, error: BaseException) -> None:
-        self.error = error
-
-    def get_stats(self, _day: str) -> Any:
-        raise self.error
-
-
 def test_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["--help"])
+    help = help_output(["--help"], capsys)
 
-    assert exit.value.code == 0
-    help = capsys.readouterr().out
     assert "usage: garmin" in help
     assert (
         "{auth,weight,bp,sleep,activity,stats,recovery,workout,exercise,course,"
@@ -55,13 +44,9 @@ def command_paths() -> list[list[str]]:
 
 
 def help_output(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
-    try:
-        code = main(argv)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    assert (code, out.err) == (0, "")
-    return out.out
+    code, out, err = run(argv, None, capsys)
+    assert (code, err) == (0, "")
+    return out
 
 
 def test_help_command_prints_the_overview(capsys: pytest.CaptureFixture[str]) -> None:
@@ -121,31 +106,21 @@ def test_every_command_help_has_a_description_and_an_example_that_parses(
 def test_help_command_unknown_command_exits_2(
     words: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["help", *words])
-
-    out = capsys.readouterr()
-    assert (exit.value.code, out.out, out.err) == (2, "", f"garmin: {message}\n")
+    assert run(["help", *words], None, capsys) == (2, "", f"garmin: {message}\n")
 
 
 def test_version_prints_the_installed_version(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["--version"])
+    version = importlib.metadata.version("garmin-cli")
 
-    assert exit.value.code == 0
-    out = capsys.readouterr()
-    assert out.out == f"garmin {importlib.metadata.version('garmin-cli')}\n"
-    assert out.err == ""
+    assert run(["--version"], None, capsys) == (0, f"garmin {version}\n", "")
 
 
 def test_subcommand_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["sleep", "view", "--help"])
-
-    assert exit.value.code == 0
-    assert capsys.readouterr().out.startswith("usage: garmin sleep view")
+    assert help_output(["sleep", "view", "--help"], capsys).startswith(
+        "usage: garmin sleep view"
+    )
 
 
 COMMANDS = (
@@ -257,18 +232,88 @@ CONFLICT = (
             "Option '--limit=3' goes after the command. "
             "Run 'garmin activity list --limit=3'.",
         ),
+        (
+            ["login"],
+            f"Unknown command 'login'. Run 'garmin <command>', one of: {COMMANDS}.",
+        ),
+        (["activities"], "Unknown command 'activities'. Did you mean 'activity'?"),
+        (
+            ["activity", "123"],
+            "Unknown command '123'. Run 'garmin activity "
+            "<command>', one of: list, view, download, create, delete.",
+        ),
+        (
+            ["activity", "add", "--type", "running"],
+            "Unknown command 'add'. Run 'garmin activity <command>', one of: list, "
+            "view, download, create, delete.",
+        ),
+        (["workouts"], "Unknown command 'workouts'. Did you mean 'workout'?"),
+        (
+            ["workout", "123"],
+            "Unknown command '123'. Run 'garmin workout "
+            "<command>', one of: list, view, calendar, create, edit, delete, "
+            "schedule, unschedule.",
+        ),
+        (
+            ["workout", "add", "--file", "w.json"],
+            "Unknown command 'add'. Run 'garmin workout <command>', one of: list, "
+            "view, calendar, create, edit, delete, schedule, unschedule.",
+        ),
+        (
+            ["weight", "add", "82.4"],
+            "Unknown command 'add'. Run 'garmin weight "
+            "<command>', one of: list, create, delete.",
+        ),
+        (
+            ["sleep", "today"],
+            "Unknown command 'today'. Run 'garmin sleep <command>', one of: view, set.",
+        ),
+        (
+            ["stats", "today"],
+            "Unknown command 'today'. Run 'garmin stats <command>', one of: view.",
+        ),
+        (
+            ["course", "send", "1", "--device", "2"],
+            "Unknown command 'send'. Run 'garmin course <command>', one of: list, "
+            "view, create, push, delete, edit.",
+        ),
+        (
+            ["pacepro", "send", "1", "--device", "2"],
+            "Unknown command 'send'. Run 'garmin pacepro <command>', one of: list, "
+            "view, create, edit, delete, push.",
+        ),
+        (
+            ["weight"],
+            "No command given. Run 'garmin weight <command>', one of: "
+            "list, create, delete.",
+        ),
+        (
+            ["bp"],
+            "No command given. Run 'garmin bp <command>', one of: list, "
+            "create, delete.",
+        ),
+        (
+            ["weight", "--from", "2026-07-01", "--to", "2026-07-05"],
+            "Option '--from' belongs to 'garmin weight list'. Move it after 'list'.",
+        ),
+        (
+            ["course", "--raw", "view", "1"],
+            "Option '--raw' belongs to 'garmin course list'. Move it after 'list'.",
+        ),
+        (
+            ["weight", "--unit=lbs", "create", "82.4"],
+            "Option '--unit=lbs' belongs to 'garmin weight create'. "
+            "Move it after 'create'.",
+        ),
     ],
 )
 def test_argument_error_exits_2_with_one_line(
     argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(argv, connect=FakeClient)
+    client = FakeClient()
 
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == f"garmin: {message}\n"
-    assert out.out == ""
+    assert run(argv, client, capsys) == (2, "", f"garmin: {message}\n")
+    assert client.calls == []
 
 
 def test_reads_sys_argv_by_default(
@@ -377,10 +422,8 @@ def test_escapes_text_the_stdout_cannot_encode(
 def test_raw_help_on_every_data_command(
     command: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit):
-        main([*command, "--help"])
+    help_text = " ".join(help_output([*command, "--help"], capsys).split())
 
-    help_text = " ".join(capsys.readouterr().out.split())
     assert "--raw print the full Garmin response" in help_text
 
 
@@ -483,7 +526,7 @@ UNEXPECTED = (
 def test_error_exits_1_with_message(
     error: Exception, message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    client: Any = RaisingClient(error)
+    client = FakeClient(get_stats=error)
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -495,7 +538,7 @@ def test_expired_token_during_data_call(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("GARMINTOKENS", raising=False)
-    client: Any = RaisingClient(GarminConnectAuthenticationError("401"))
+    client = FakeClient(get_stats=GarminConnectAuthenticationError("401"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -513,7 +556,7 @@ def test_rejected_login_on_a_write_says_not_logged_in(
     monkeypatch.delenv("GARMINTOKENS", raising=False)
     # Writes call garminconnect's HTTP client, which raises a 401 or 403 as
     # a connection error after its own token refresh.
-    client: Any = RaisingClient(GarminConnectConnectionError(f"API Error {status}"))
+    client = FakeClient(get_stats=GarminConnectConnectionError(f"API Error {status}"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == f"garmin: {NOT_LOGGED_IN}\n"
@@ -521,7 +564,7 @@ def test_rejected_login_on_a_write_says_not_logged_in(
 
 def test_debug_reraises_rejected_request() -> None:
     error = GarminConnectConnectionError("API Error 400 - Invalid weight")
-    client: Any = RaisingClient(error)
+    client = FakeClient(get_stats=error)
 
     with pytest.raises(GarminConnectConnectionError) as raised:
         main(["--debug", "stats", "view"], connect=lambda: client)
@@ -532,8 +575,8 @@ def test_debug_reraises_rejected_request() -> None:
 def test_debug_keeps_network_error_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client: Any = RaisingClient(
-        GarminConnectConnectionError("API call HTTP error: API Error 500")
+    client = FakeClient(
+        get_stats=GarminConnectConnectionError("API call HTTP error: API Error 500")
     )
 
     assert main(["--debug", "stats", "view"], connect=lambda: client) == 1
@@ -544,7 +587,7 @@ def test_debug_keeps_network_error_message(
 
 
 def test_debug_reraises_unexpected_error() -> None:
-    client: Any = RaisingClient(KeyError("x"))
+    client = FakeClient(get_stats=KeyError("x"))
 
     with pytest.raises(KeyError):
         main(["--debug", "stats", "view"], connect=lambda: client)
@@ -559,7 +602,7 @@ def test_debug_reraises_unexpected_error() -> None:
     ],
 )
 def test_debug_after_the_command_reraises_unexpected_error(argv: list[str]) -> None:
-    client: Any = RaisingClient(KeyError("x"))
+    client = FakeClient(get_stats=KeyError("x"))
 
     with pytest.raises(KeyError):
         main(argv, connect=lambda: client)
@@ -568,7 +611,7 @@ def test_debug_after_the_command_reraises_unexpected_error(argv: list[str]) -> N
 def test_without_debug_unexpected_error_is_one_line(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client: Any = RaisingClient(KeyError("x"))
+    client = FakeClient(get_stats=KeyError("x"))
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     assert (
@@ -580,14 +623,14 @@ def test_without_debug_unexpected_error_is_one_line(
 def test_debug_keeps_expected_error_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client: Any = RaisingClient(GarminCliError("Not synced.", "Sync it."))
+    client = FakeClient(get_stats=GarminCliError("Not synced.", "Sync it."))
 
     assert main(["--debug", "stats", "view"], connect=lambda: client) == 1
     assert capsys.readouterr().err == "garmin: Not synced. Sync it.\n"
 
 
 def test_interrupt_exits_1_with_one_line(capsys: pytest.CaptureFixture[str]) -> None:
-    client: Any = RaisingClient(KeyboardInterrupt())
+    client = FakeClient(get_stats=KeyboardInterrupt())
 
     assert main(["stats", "view"], connect=lambda: client) == 1
     out = capsys.readouterr()
@@ -665,50 +708,52 @@ def test_interrupt_while_printing_exits_1_with_one_line(
     assert stdout.read_text() == ""
 
 
+LONG_TOKENS = '{"di_token": "' + "f" * 120 + '"}'
+QUESTION_MARK_TOKENS = '{"a": "x?y", "b": "fake-secret"}'
+
+
+@pytest.mark.parametrize(
+    ("tokens", "error", "shown"),
+    [
+        pytest.param(
+            '{"fake": "token"}',
+            ValueError('bad tokens {"fake": "token"}'),
+            "ValueError: bad tokens GARMINTOKENS",
+            id="token-json",
+        ),
+        pytest.param(
+            LONG_TOKENS,
+            RuntimeError(f"bad {LONG_TOKENS}"),
+            "RuntimeError: bad GARMINTOKENS",
+            id="hidden-before-the-cap",
+        ),
+        pytest.param(
+            QUESTION_MARK_TOKENS,
+            RuntimeError(f"bad {QUESTION_MARK_TOKENS}"),
+            "RuntimeError: bad GARMINTOKENS",
+            id="with-question-mark",
+        ),
+    ],
+)
 def test_error_message_hides_garmintokens(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tokens: str,
+    error: Exception,
+    shown: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("GARMINTOKENS", '{"fake": "token"}')
-    client: Any = RaisingClient(ValueError('bad tokens {"fake": "token"}'))
-
-    assert main(["stats", "view"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
-        "garmin: Unexpected error (ValueError: bad tokens GARMINTOKENS). "
-        f"{UNEXPECTED}\n"
-    )
-
-
-def test_long_garmintokens_hidden_before_the_cap(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tokens = '{"di_token": "' + "f" * 120 + '"}'
     monkeypatch.setenv("GARMINTOKENS", tokens)
-    client: Any = RaisingClient(RuntimeError(f"bad {tokens}"))
+    client = FakeClient(get_stats=error)
 
     assert main(["stats", "view"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
-        f"garmin: Unexpected error (RuntimeError: bad GARMINTOKENS). {UNEXPECTED}\n"
-    )
-
-
-def test_garmintokens_with_question_mark_hidden(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tokens = '{"a": "x?y", "b": "fake-secret"}'
-    monkeypatch.setenv("GARMINTOKENS", tokens)
-    client: Any = RaisingClient(RuntimeError(f"bad {tokens}"))
-
-    assert main(["stats", "view"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
-        f"garmin: Unexpected error (RuntimeError: bad GARMINTOKENS). {UNEXPECTED}\n"
+    assert (
+        capsys.readouterr().err == f"garmin: Unexpected error ({shown}). {UNEXPECTED}\n"
     )
 
 
 def test_debug_help(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["--help"])
+    help_text = " ".join(help_output(["--help"], capsys).split())
 
-    help_text = " ".join(capsys.readouterr().out.split())
     assert "--debug show the full traceback for unexpected errors" in help_text
 
 
@@ -891,86 +936,6 @@ def test_resolves_command_words(command: str, expected: bool) -> None:
     assert resolves(command) is expected
 
 
-@pytest.mark.parametrize(
-    ("argv", "message"),
-    [
-        (
-            ["login"],
-            f"Unknown command 'login'. Run 'garmin <command>', one of: {COMMANDS}.",
-        ),
-        (["activities"], "Unknown command 'activities'. Did you mean 'activity'?"),
-        (
-            ["activity", "123"],
-            "Unknown command '123'. Run 'garmin activity "
-            "<command>', one of: list, view, download, create, delete.",
-        ),
-        (
-            ["activity", "add", "--type", "running"],
-            "Unknown command 'add'. Run 'garmin activity <command>', one of: list, "
-            "view, download, create, delete.",
-        ),
-        (["workouts"], "Unknown command 'workouts'. Did you mean 'workout'?"),
-        (
-            ["workout", "123"],
-            "Unknown command '123'. Run 'garmin workout "
-            "<command>', one of: list, view, calendar, create, edit, delete, "
-            "schedule, unschedule.",
-        ),
-        (
-            ["workout", "add", "--file", "w.json"],
-            "Unknown command 'add'. Run 'garmin workout <command>', one of: list, "
-            "view, calendar, create, edit, delete, schedule, unschedule.",
-        ),
-        (
-            ["weight", "add", "82.4"],
-            "Unknown command 'add'. Run 'garmin weight "
-            "<command>', one of: list, create, delete.",
-        ),
-        (
-            ["sleep", "today"],
-            "Unknown command 'today'. Run 'garmin sleep <command>', one of: view, set.",
-        ),
-        (
-            ["stats", "today"],
-            "Unknown command 'today'. Run 'garmin stats <command>', one of: view.",
-        ),
-        (
-            ["course", "send", "1", "--device", "2"],
-            "Unknown command 'send'. Run 'garmin course <command>', one of: list, "
-            "view, create, push, delete, edit.",
-        ),
-        (
-            ["pacepro", "send", "1", "--device", "2"],
-            "Unknown command 'send'. Run 'garmin pacepro <command>', one of: list, "
-            "view, create, edit, delete, push.",
-        ),
-        (
-            ["weight"],
-            "No command given. Run 'garmin weight <command>', one of: "
-            "list, create, delete.",
-        ),
-        (
-            ["bp"],
-            "No command given. Run 'garmin bp <command>', one of: list, "
-            "create, delete.",
-        ),
-    ],
-)
-def test_old_command_names_exit_2(
-    argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    client = FakeClient()
-
-    with pytest.raises(SystemExit) as exit:
-        main(argv, connect=lambda: client)
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == f"garmin: {message}\n"
-    assert out.out == ""
-    assert client.calls == []
-
-
 WRITE_COMMANDS = [
     ["weight", "create", "82.4"],
     ["weight", "delete", "1", "--date", "2026-07-05"],
@@ -989,47 +954,10 @@ def test_list_option_before_a_write_verb_exits_2(
     client = FakeClient()
     noun, *rest = command
 
-    with pytest.raises(SystemExit) as exit:
-        main([noun, *option, *rest], connect=lambda: client)
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == (
+    assert run([noun, *option, *rest], client, capsys) == (
+        2,
+        "",
         f"garmin: Option '{option[0]}' belongs to 'garmin {noun} list'. "
-        "Move it after 'list'.\n"
+        "Move it after 'list'.\n",
     )
-    assert out.out == ""
-    assert client.calls == []
-
-
-@pytest.mark.parametrize(
-    ("argv", "message"),
-    [
-        (
-            ["weight", "--from", "2026-07-01", "--to", "2026-07-05"],
-            "Option '--from' belongs to 'garmin weight list'. Move it after 'list'.",
-        ),
-        (
-            ["course", "--raw", "view", "1"],
-            "Option '--raw' belongs to 'garmin course list'. Move it after 'list'.",
-        ),
-        (
-            ["weight", "--unit=lbs", "create", "82.4"],
-            "Option '--unit=lbs' belongs to 'garmin weight create'. "
-            "Move it after 'create'.",
-        ),
-    ],
-)
-def test_option_before_its_verb_exits_2(
-    argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    client = FakeClient()
-
-    with pytest.raises(SystemExit) as exit:
-        main(argv, connect=lambda: client)
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == f"garmin: {message}\n"
-    assert out.out == ""
     assert client.calls == []

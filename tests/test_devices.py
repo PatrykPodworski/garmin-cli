@@ -1,9 +1,5 @@
-from typing import Any
-
 import pytest
-from conftest import FakeClient, run_json
-
-from garmin_cli.cli import main
+from conftest import FakeClient, run, run_json
 
 WATCH = {
     "deviceId": 3333,
@@ -41,12 +37,11 @@ def test_device_list_raw_prints_garmin_response(
 
 
 def test_device_without_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    client: Any = FakeClient()
+    client = FakeClient()
 
-    with pytest.raises(SystemExit) as exit:
-        main(["device"], connect=lambda: client)
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == (
-        "garmin: No command given. Run 'garmin device <command>', one of: list.\n"
+    assert run(["device"], client, capsys) == (
+        2,
+        "",
+        "garmin: No command given. Run 'garmin device <command>', one of: list.\n",
     )
+    assert client.calls == []

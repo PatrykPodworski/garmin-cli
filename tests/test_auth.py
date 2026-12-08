@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FakeClient, run_json
+from conftest import FakeClient, never_connect, run_json
 from garminconnect import (
     GarminConnectAuthenticationError,
     GarminConnectConnectionError,
@@ -42,50 +42,28 @@ def test_connect_uses_garmintokens(monkeypatch: pytest.MonkeyPatch) -> None:
     assert fake.tokenstore == "/tokens"
 
 
-def test_connect_without_tokens_says_to_log_in(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("GARMINTOKENS", raising=False)
-
-    class NoTokens:
-        def login(self, tokenstore: str) -> None:
-            raise GarminConnectAuthenticationError("Username and password are required")
-
-    monkeypatch.setattr(auth, "Garmin", NoTokens)
-
-    with pytest.raises(GarminCliError) as error:
-        auth.connect()
-
-    assert str(error.value) == (
-        "Not logged in: no valid saved login in ~/.garminconnect. Run 'garmin auth "
-        "login'."
-    )
-
-
 # garminconnect also accepts the token JSON itself in GARMINTOKENS, so its value
 # is never printed.
 GARMINTOKENS_VALUES = ["/tokens", '{"di_token": "fake-token"}', '[{"di": "fake"}]']
+# `(GARMINTOKENS, how messages name the token store)`; `None` leaves it unset.
+TOKEN_STORES = [
+    (None, "~/.garminconnect"),
+    *((value, "the token store in GARMINTOKENS") for value in GARMINTOKENS_VALUES),
+]
 
 
-@pytest.mark.parametrize("value", GARMINTOKENS_VALUES)
-def test_connect_without_tokens_names_garmintokens(
-    value: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("GARMINTOKENS", value)
+@pytest.fixture
+def email(monkeypatch: pytest.MonkeyPatch) -> str:
+    """The Garmin account email in GARMIN_EMAIL."""
+    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
+    return "runner@example.com"
 
-    class ExpiredTokens:
-        def login(self, tokenstore: str) -> None:
-            raise GarminConnectAuthenticationError("expired")
 
-    monkeypatch.setattr(auth, "Garmin", ExpiredTokens)
-
-    with pytest.raises(GarminCliError) as error:
-        auth.connect()
-
-    assert str(error.value) == (
-        "Not logged in: no valid saved login in the token store in GARMINTOKENS. "
-        "Run 'garmin auth login'."
-    )
+def set_garmintokens(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
+    if value is None:
+        monkeypatch.delenv("GARMINTOKENS", raising=False)
+    else:
+        monkeypatch.setenv("GARMINTOKENS", value)
 
 
 class FakeTokenStore:
@@ -127,10 +105,6 @@ class FakeGarmin:
                 raise GarminConnectConnectionError(f"Login failed: {error}") from error
 
 
-def no_connect() -> Any:
-    raise AssertionError("login must not load saved tokens")
-
-
 def fake_keychain(
     monkeypatch: pytest.MonkeyPatch, returncode: int = 0, stdout: str = "fake-pass\n"
 ) -> list[list[str]]:
@@ -160,14 +134,13 @@ def fake_garmin(
 
 
 def test_login_saves_tokens(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    email: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     monkeypatch.delenv("GARMINTOKENS", raising=False)
     calls = fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch)
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert code == 0
     assert calls == [
@@ -177,12 +150,12 @@ def test_login_saves_tokens(
             "-s",
             "garmin",
             "-a",
-            "runner@example.com",
+            email,
             "-w",
         ]
     ]
     [client] = clients
-    assert (client.email, client.password) == ("runner@example.com", "fake-pass")
+    assert (client.email, client.password) == (email, "fake-pass")
     assert client.store_was_empty
     assert client.client.saved == ["~/.garminconnect"]
     out = capsys.readouterr()
@@ -190,15 +163,15 @@ def test_login_saves_tokens(
     assert "fake-pass" not in out.out + out.err
 
 
+@pytest.mark.usefixtures("email")
 def test_login_saves_tokens_to_garmintokens(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     monkeypatch.setenv("GARMINTOKENS", "/tokens")
     fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch)
 
-    assert main(["auth", "login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=never_connect) == 0
     assert clients[0].store_was_empty
     assert clients[0].client.saved == ["/tokens"]
     assert json.loads(capsys.readouterr().out) == {
@@ -206,10 +179,10 @@ def test_login_saves_tokens_to_garmintokens(
     }
 
 
+@pytest.mark.usefixtures("email")
 def test_login_prompts_for_mfa_code(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch, needs_mfa=True)
     prompts: list[str] = []
@@ -220,7 +193,7 @@ def test_login_prompts_for_mfa_code(
 
     monkeypatch.setattr("builtins.input", answer)
 
-    assert main(["auth", "login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=never_connect) == 0
     assert prompts == ["MFA code: "]
     assert clients[0].mfa_code == "123456"
 
@@ -228,14 +201,14 @@ def test_login_prompts_for_mfa_code(
 # Keychain passwords may end in any character; only the newline `security`
 # appends is stripped.
 @pytest.mark.parametrize("password", ["fake-pass ", "fake-passX"])
+@pytest.mark.usefixtures("email")
 def test_login_keeps_trailing_password_characters(
     password: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch, stdout=password + "\n")
     clients = fake_garmin(monkeypatch)
 
-    assert main(["auth", "login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=never_connect) == 0
     assert clients[0].password == password
 
 
@@ -253,7 +226,7 @@ def test_login_without_email_names_the_variable(
     monkeypatch.delenv("GARMIN_EMAIL", raising=False)
     calls = fake_keychain(monkeypatch)
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -264,14 +237,14 @@ def test_login_without_email_names_the_variable(
     assert calls == []
 
 
+@pytest.mark.usefixtures("email")
 def test_login_without_keychain_entry(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch, returncode=44, stdout="")
     clients = fake_garmin(monkeypatch)
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -283,48 +256,45 @@ def test_login_without_keychain_entry(
     assert clients == []
 
 
+@pytest.mark.parametrize(
+    ("tokens", "fix"),
+    [
+        (
+            None,
+            "Log in on a Mac and copy ~/.garminconnect to this machine, or set "
+            "GARMINTOKENS to a copied token folder.",
+        ),
+        *(
+            (
+                value,
+                "Copy a token folder from a Mac that ran 'garmin auth login' and "
+                "point GARMINTOKENS at it.",
+            )
+            for value in GARMINTOKENS_VALUES
+        ),
+    ],
+)
+@pytest.mark.usefixtures("email")
 def test_login_without_security_tool(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tokens: str | None,
+    fix: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
-    monkeypatch.delenv("GARMINTOKENS", raising=False)
+    set_garmintokens(monkeypatch, tokens)
 
     def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError(2, "No such file or directory", "/usr/bin/security")
 
     monkeypatch.setattr(subprocess, "run", run)
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
         code,
         "'garmin auth login' reads the password from the macOS Keychain, which is not "
-        "available here. Log in on a Mac and copy ~/.garminconnect to this machine, "
-        "or set GARMINTOKENS to a copied token folder.",
-    )
-
-
-@pytest.mark.parametrize("value", GARMINTOKENS_VALUES)
-def test_login_without_security_tool_names_garmintokens(
-    value: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
-    monkeypatch.setenv("GARMINTOKENS", value)
-
-    def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        raise FileNotFoundError(2, "No such file or directory", "/usr/bin/security")
-
-    monkeypatch.setattr(subprocess, "run", run)
-
-    code = main(["auth", "login"], connect=no_connect)
-
-    assert_login_error(
-        capsys,
-        code,
-        "'garmin auth login' reads the password from the macOS Keychain, which is not "
-        "available here. Copy a token folder from a Mac that ran 'garmin auth login' "
-        "and point GARMINTOKENS at it.",
+        f"available here. {fix}",
     )
 
 
@@ -342,21 +312,33 @@ def failing_garmin(
     return clients
 
 
+@pytest.mark.parametrize(("tokens", "store"), TOKEN_STORES)
+def test_connect_without_tokens_says_to_log_in(
+    tokens: str | None, store: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_garmintokens(monkeypatch, tokens)
+    failing_garmin(monkeypatch, GarminConnectAuthenticationError("expired"))
+
+    with pytest.raises(GarminCliError) as error:
+        auth.connect()
+
+    assert str(error.value) == (
+        f"Not logged in: no valid saved login in {store}. Run 'garmin auth login'."
+    )
+
+
 @pytest.mark.parametrize(
     ("tokens", "name"),
     [(None, "~/.garminconnect"), ("/tokens", "the token store in GARMINTOKENS")],
 )
+@pytest.mark.usefixtures("email")
 def test_login_reports_tokens_it_cannot_save(
     tokens: str | None,
     name: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
-    if tokens is None:
-        monkeypatch.delenv("GARMINTOKENS", raising=False)
-    else:
-        monkeypatch.setenv("GARMINTOKENS", tokens)
+    set_garmintokens(monkeypatch, tokens)
     fake_keychain(monkeypatch)
     fake_garmin(monkeypatch)
 
@@ -365,7 +347,7 @@ def test_login_reports_tokens_it_cannot_save(
 
     monkeypatch.setattr(FakeTokenStore, "dump", unwritable)
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -375,16 +357,16 @@ def test_login_reports_tokens_it_cannot_save(
     )
 
 
+@pytest.mark.usefixtures("email")
 def test_login_rejected_credentials(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch)
     clients = failing_garmin(
         monkeypatch, GarminConnectAuthenticationError("401 fake-pass")
     )
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -396,15 +378,15 @@ def test_login_rejected_credentials(
 
 
 @pytest.mark.parametrize("value", [*GARMINTOKENS_VALUES[1:], ' {"di_token": "x"}'])
+@pytest.mark.usefixtures("email")
 def test_login_with_token_json_in_garmintokens(
     value: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     monkeypatch.setenv("GARMINTOKENS", value)
     fake_keychain(monkeypatch)
     clients = fake_garmin(monkeypatch)
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -416,14 +398,14 @@ def test_login_with_token_json_in_garmintokens(
     assert clients == []
 
 
+@pytest.mark.usefixtures("email")
 def test_login_rate_limited(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch)
     failing_garmin(monkeypatch, GarminConnectTooManyRequestsError("429"))
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -433,14 +415,14 @@ def test_login_rate_limited(
     )
 
 
+@pytest.mark.usefixtures("email")
 def test_login_connection_error_passes_through(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch)
     failing_garmin(monkeypatch, GarminConnectConnectionError("Login failed: timeout"))
 
-    code = main(["auth", "login"], connect=no_connect)
+    code = main(["auth", "login"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -451,7 +433,6 @@ def test_login_connection_error_passes_through(
 
 
 def mfa_answer(monkeypatch: pytest.MonkeyPatch, answer: Callable[[str], str]) -> None:
-    monkeypatch.setenv("GARMIN_EMAIL", "runner@example.com")
     fake_keychain(monkeypatch)
     fake_garmin(monkeypatch, needs_mfa=True)
     monkeypatch.setattr("builtins.input", answer)
@@ -463,6 +444,7 @@ NO_MFA_CODE = (
 )
 
 
+@pytest.mark.usefixtures("email")
 def test_login_mfa_end_of_input(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -471,15 +453,20 @@ def test_login_mfa_end_of_input(
 
     mfa_answer(monkeypatch, end_of_input)
 
-    assert_login_error(capsys, main(["auth", "login"], connect=no_connect), NO_MFA_CODE)
+    assert_login_error(
+        capsys, main(["auth", "login"], connect=never_connect), NO_MFA_CODE
+    )
 
 
+@pytest.mark.usefixtures("email")
 def test_login_mfa_empty_code(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     mfa_answer(monkeypatch, lambda prompt: "")
 
-    assert_login_error(capsys, main(["auth", "login"], connect=no_connect), NO_MFA_CODE)
+    assert_login_error(
+        capsys, main(["auth", "login"], connect=never_connect), NO_MFA_CODE
+    )
 
 
 def library_with_fake_io(
@@ -529,7 +516,7 @@ def test_login_replaces_another_accounts_saved_session(
 ) -> None:
     credential_logins = library_with_fake_io(tmp_path, monkeypatch)
 
-    assert main(["auth", "login"], connect=no_connect) == 0
+    assert main(["auth", "login"], connect=never_connect) == 0
 
     assert credential_logins == ["requested@example.invalid"]
     assert saved_token(tmp_path) == "fake-token-requested@example.invalid"
@@ -543,7 +530,7 @@ def test_rejected_login_keeps_the_saved_session(
 ) -> None:
     credential_logins = library_with_fake_io(tmp_path, monkeypatch, rejected=True)
 
-    assert main(["auth", "login"], connect=no_connect) == 1
+    assert main(["auth", "login"], connect=never_connect) == 1
 
     assert credential_logins == ["requested@example.invalid"]
     assert saved_token(tmp_path) == "fake-token-cached@example.invalid"
@@ -586,12 +573,7 @@ def test_status_without_valid_tokens_says_to_log_in(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("GARMINTOKENS", raising=False)
-
-    class ExpiredTokens:
-        def login(self, tokenstore: str) -> None:
-            raise GarminConnectAuthenticationError("expired")
-
-    monkeypatch.setattr(auth, "Garmin", ExpiredTokens)
+    failing_garmin(monkeypatch, GarminConnectAuthenticationError("expired"))
 
     code = main(["auth", "status"])
 
@@ -621,7 +603,7 @@ def test_logout_deletes_the_saved_tokens(
     store = home_tokens(tmp_path, monkeypatch)
     calls = fake_keychain(monkeypatch)
 
-    code = main(["auth", "logout"], connect=no_connect)
+    code = main(["auth", "logout"], connect=never_connect)
 
     assert code == 0
     assert sorted(path.name for path in store.iterdir()) == ["notes.txt"]
@@ -640,7 +622,7 @@ def test_logout_deletes_the_tokens_in_garmintokens(
     monkeypatch.setenv("GARMINTOKENS", str(tmp_path))
     (tmp_path / "garmin_tokens.json").write_text('{"di_token": "fake-token"}')
 
-    assert main(["auth", "logout"], connect=no_connect) == 0
+    assert main(["auth", "logout"], connect=never_connect) == 0
 
     assert list(tmp_path.iterdir()) == []
     out = capsys.readouterr()
@@ -656,7 +638,7 @@ def test_logout_dry_run_keeps_the_tokens(
 ) -> None:
     store = home_tokens(tmp_path, monkeypatch)
 
-    assert main(["auth", "logout", "--dry-run"], connect=no_connect) == 0
+    assert main(["auth", "logout", "--dry-run"], connect=never_connect) == 0
 
     assert sorted(path.name for path in store.iterdir()) == [
         "garmin_tokens.json",
@@ -680,7 +662,7 @@ def test_logout_without_saved_tokens(
     monkeypatch.delenv("GARMINTOKENS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
 
-    code = main(["auth", "logout", *dry_run], connect=no_connect)
+    code = main(["auth", "logout", *dry_run], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -695,7 +677,7 @@ def test_logout_without_saved_tokens_in_garmintokens(
 ) -> None:
     monkeypatch.setenv("GARMINTOKENS", str(tmp_path / "missing"))
 
-    code = main(["auth", "logout"], connect=no_connect)
+    code = main(["auth", "logout"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -711,7 +693,7 @@ def test_logout_with_token_json_in_garmintokens(
 ) -> None:
     monkeypatch.setenv("GARMINTOKENS", value)
 
-    code = main(["auth", "logout"], connect=no_connect)
+    code = main(["auth", "logout"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -730,7 +712,7 @@ def test_logout_refuses_a_symlinked_token_store(
     (tmp_path / "link").symlink_to(store)
     monkeypatch.setenv("GARMINTOKENS", str(tmp_path / "link"))
 
-    code = main(["auth", "logout"], connect=no_connect)
+    code = main(["auth", "logout"], connect=never_connect)
 
     assert_login_error(
         capsys,
@@ -752,7 +734,7 @@ def test_logout_reports_tokens_it_cannot_delete(
 
     monkeypatch.setattr(Path, "unlink", refuse)
 
-    code = main(["auth", "logout"], connect=no_connect)
+    code = main(["auth", "logout"], connect=never_connect)
 
     assert_login_error(
         capsys,
