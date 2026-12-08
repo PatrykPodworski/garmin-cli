@@ -87,7 +87,7 @@ def test_every_command_help_has_a_description_and_an_example_that_parses(
 ) -> None:
     leaves = [path for path in command_paths() if len(path) == 2 or path == ["help"]]
 
-    assert len(leaves) == 39
+    assert len(leaves) == 41
     for path in leaves:
         shown = help_output(["help", *path], capsys)
         example = re.search(r"\nexample:\n  (garmin .+)\n$", shown)
@@ -784,6 +784,8 @@ VERBS = {
     "delete",
     "set",
     "login",
+    "logout",
+    "status",
     "schedule",
     "unschedule",
     "calendar",

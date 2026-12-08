@@ -32,6 +32,31 @@ garmin auth login
 keeps the saved tokens. The other commands read those tokens. When the tokens expire,
 a command fails and tells you to run `garmin auth login` again.
 
+```sh
+garmin auth status             # check the saved login
+garmin auth logout --dry-run   # show what logout would delete
+garmin auth logout             # delete the saved login
+```
+
+`garmin auth status` logs in with the saved tokens and prints the account. It exits 0
+when the saved login works and 1 with `Not logged in` when it is missing or expired.
+
+```json
+{
+  "logged_in": true,
+  "display_name": "example-runner",
+  "full_name": "Example Runner",
+  "tokenstore": "~/.garminconnect"
+}
+```
+
+`garmin auth logout` deletes `garmin_tokens.json` from `~/.garminconnect` or the
+`GARMINTOKENS` path, without asking. Other files in the folder and the Keychain
+password stay. It does not contact Garmin. It prints
+`{"tokenstore": "~/.garminconnect", "deleted": true}`, or `"would_delete": true` with
+`--dry-run`. With `GARMINTOKENS` set, `tokenstore` is
+`the token store in GARMINTOKENS`.
+
 | Message starts with | Fix |
 |---|---|
 | `Not logged in` | Run `garmin auth login`. |
@@ -43,6 +68,10 @@ a command fails and tells you to run `garmin auth login` again.
 | `Garmin is rate-limiting logins` | Wait about an hour, then run `garmin auth login`. |
 | `GARMINTOKENS holds the token JSON itself` | Set `GARMINTOKENS` to a token folder path, or unset it, then run `garmin auth login`. |
 | `Logged in, but could not save the login` | Make the token folder writable, or point `GARMINTOKENS` at a folder you can write, then run `garmin auth login`. |
+| `No saved login in` | `garmin auth logout` found no `garmin_tokens.json`. Check `GARMINTOKENS` if the login is saved elsewhere. |
+| `GARMINTOKENS holds the token JSON itself, so 'garmin auth logout'` | Unset `GARMINTOKENS` to stop using that login. |
+| `garmin-cli does not use` | The token path is a symlink or in another user's home folder. Point `GARMINTOKENS` at a token folder of your own. |
+| `Could not delete the saved login` | Make the token folder writable, then run `garmin auth logout` again. |
 
 ## Dates
 

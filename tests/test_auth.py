@@ -2,9 +2,11 @@ import json
 import os
 import subprocess
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import FakeClient, run_json
 from garminconnect import (
     GarminConnectAuthenticationError,
     GarminConnectConnectionError,
@@ -546,3 +548,215 @@ def test_rejected_login_keeps_the_saved_session(
     assert credential_logins == ["requested@example.invalid"]
     assert saved_token(tmp_path) == "fake-token-cached@example.invalid"
     assert capsys.readouterr().err.startswith("garmin: Garmin rejected the login")
+
+
+def test_status_prints_the_account(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("GARMINTOKENS", raising=False)
+    client = FakeClient()
+    client.display_name = "fake-runner"
+    client.full_name = "Fake Runner"
+
+    assert run_json(["auth", "status"], client, capsys) == {
+        "logged_in": True,
+        "display_name": "fake-runner",
+        "full_name": "Fake Runner",
+        "tokenstore": "~/.garminconnect",
+    }
+
+
+def test_status_without_full_name_prints_null(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GARMINTOKENS", "/tokens")
+    client = FakeClient()
+    client.display_name = "fake-runner"
+    client.full_name = ""
+
+    assert run_json(["auth", "status"], client, capsys) == {
+        "logged_in": True,
+        "display_name": "fake-runner",
+        "full_name": None,
+        "tokenstore": "the token store in GARMINTOKENS",
+    }
+
+
+def test_status_without_valid_tokens_says_to_log_in(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("GARMINTOKENS", raising=False)
+
+    class ExpiredTokens:
+        def login(self, tokenstore: str) -> None:
+            raise GarminConnectAuthenticationError("expired")
+
+    monkeypatch.setattr(auth, "Garmin", ExpiredTokens)
+
+    code = main(["auth", "status"])
+
+    assert code == 1
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert out.err == (
+        "garmin: Not logged in: no valid saved login in ~/.garminconnect. "
+        "Run 'garmin auth login'.\n"
+    )
+
+
+def home_tokens(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A saved login in ~/.garminconnect, with HOME at `tmp_path`."""
+    monkeypatch.delenv("GARMINTOKENS", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    store = tmp_path / ".garminconnect"
+    store.mkdir()
+    (store / "garmin_tokens.json").write_text('{"di_token": "fake-token"}')
+    (store / "notes.txt").write_text("not a token")
+    return store
+
+
+def test_logout_deletes_the_saved_tokens(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = home_tokens(tmp_path, monkeypatch)
+    calls = fake_keychain(monkeypatch)
+
+    code = main(["auth", "logout"], connect=no_connect)
+
+    assert code == 0
+    assert sorted(path.name for path in store.iterdir()) == ["notes.txt"]
+    assert calls == []
+    out = capsys.readouterr()
+    assert json.loads(out.out) == {"tokenstore": "~/.garminconnect", "deleted": True}
+    assert out.err == (
+        "garmin: Deleted the saved login in ~/.garminconnect. The Keychain password "
+        "stays.\n"
+    )
+
+
+def test_logout_deletes_the_tokens_in_garmintokens(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GARMINTOKENS", str(tmp_path))
+    (tmp_path / "garmin_tokens.json").write_text('{"di_token": "fake-token"}')
+
+    assert main(["auth", "logout"], connect=no_connect) == 0
+
+    assert list(tmp_path.iterdir()) == []
+    out = capsys.readouterr()
+    assert json.loads(out.out) == {
+        "tokenstore": "the token store in GARMINTOKENS",
+        "deleted": True,
+    }
+    assert str(tmp_path) not in out.out + out.err
+
+
+def test_logout_dry_run_keeps_the_tokens(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = home_tokens(tmp_path, monkeypatch)
+
+    assert main(["auth", "logout", "--dry-run"], connect=no_connect) == 0
+
+    assert sorted(path.name for path in store.iterdir()) == [
+        "garmin_tokens.json",
+        "notes.txt",
+    ]
+    out = capsys.readouterr()
+    assert json.loads(out.out) == {
+        "tokenstore": "~/.garminconnect",
+        "would_delete": True,
+    }
+    assert out.err == "garmin: Would delete the saved login in ~/.garminconnect.\n"
+
+
+@pytest.mark.parametrize("dry_run", [[], ["--dry-run"]])
+def test_logout_without_saved_tokens(
+    dry_run: list[str],
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv("GARMINTOKENS", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    code = main(["auth", "logout", *dry_run], connect=no_connect)
+
+    assert_login_error(
+        capsys,
+        code,
+        "No saved login in ~/.garminconnect. Set GARMINTOKENS if the login is saved "
+        "elsewhere.",
+    )
+
+
+def test_logout_without_saved_tokens_in_garmintokens(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GARMINTOKENS", str(tmp_path / "missing"))
+
+    code = main(["auth", "logout"], connect=no_connect)
+
+    assert_login_error(
+        capsys,
+        code,
+        "No saved login in the token store in GARMINTOKENS. Check the path in "
+        "GARMINTOKENS.",
+    )
+
+
+@pytest.mark.parametrize("value", GARMINTOKENS_VALUES[1:])
+def test_logout_with_token_json_in_garmintokens(
+    value: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GARMINTOKENS", value)
+
+    code = main(["auth", "logout"], connect=no_connect)
+
+    assert_login_error(
+        capsys,
+        code,
+        "GARMINTOKENS holds the token JSON itself, so 'garmin auth logout' has no "
+        "saved login to delete. Unset GARMINTOKENS to stop using that login.",
+    )
+
+
+def test_logout_refuses_a_symlinked_token_store(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = tmp_path / "store"
+    store.mkdir()
+    (store / "garmin_tokens.json").write_text('{"di_token": "fake-token"}')
+    (tmp_path / "link").symlink_to(store)
+    monkeypatch.setenv("GARMINTOKENS", str(tmp_path / "link"))
+
+    code = main(["auth", "logout"], connect=no_connect)
+
+    assert_login_error(
+        capsys,
+        code,
+        "garmin-cli does not use the token store in GARMINTOKENS: it is a symlink or "
+        "in another user's home folder. Point GARMINTOKENS at a token folder of "
+        "your own.",
+    )
+    assert (store / "garmin_tokens.json").exists()
+
+
+def test_logout_reports_tokens_it_cannot_delete(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home_tokens(tmp_path, monkeypatch)
+
+    def refuse(self: Path, *args: Any, **kwargs: Any) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+
+    code = main(["auth", "logout"], connect=no_connect)
+
+    assert_login_error(
+        capsys,
+        code,
+        "Could not delete the saved login in ~/.garminconnect (Permission denied). "
+        "Make sure you can write there, then run 'garmin auth logout' again.",
+    )

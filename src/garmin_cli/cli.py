@@ -304,7 +304,7 @@ def build_parser() -> CliParser:
             dest="verb", required=True
         )
 
-    auth.register(group("auth", "log in to Garmin Connect"))
+    auth.register(group("auth", "log in, check the saved login, log out"))
     weight = group("weight", "weigh-ins: list, log and delete")
     bp = group("bp", "blood pressure readings: list, log and delete")
     health.register(weight, bp)
