@@ -1,11 +1,11 @@
 import argparse
-import sys
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
 from garmin_cli.client import Connect
-from garmin_cli.health import bp_record
+from garmin_cli.health import bp_readings, bp_record
+from garmin_cli.output import note
 from garmin_cli.weight_create import local_time
 
 
@@ -37,18 +37,16 @@ def create_bp(args: argparse.Namespace, connect: Connect) -> Any:
         notes=args.notes,
     )
     pulse = "" if args.pulse is None else f", pulse {args.pulse},"
-    print(
-        f"garmin: Logged blood pressure {args.systolic}/{args.diastolic}{pulse} "
-        f"at {at[:16].replace('T', ' ')}.",
-        file=sys.stderr,
+    note(
+        f"Logged blood pressure {args.systolic}/{args.diastolic}{pulse} "
+        f"at {at[:16].replace('T', ' ')}."
     )
     # The POST answer has no `version`, the reading's ID; the stored reading has.
     day = at[:10]
     data = client.get_blood_pressure(day, day)
     stored = [
         reading
-        for summary in data.get("measurementSummaries", [])
-        for reading in summary.get("measurements", [])
+        for reading in bp_readings(data)
         if reading["measurementTimestampLocal"].startswith(at[:16])
         and reading.get("systolic") == args.systolic
         and reading.get("diastolic") == args.diastolic

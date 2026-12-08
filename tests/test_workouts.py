@@ -101,6 +101,17 @@ def test_workouts_raw(capsys: pytest.CaptureFixture[str]) -> None:
     assert result == [INTERVALS]
 
 
+def test_workouts_cuts_a_longer_page_to_the_limit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = FakeClient(get_workouts=[INTERVALS, EASY])
+
+    result = run_json(["workout", "list", "--limit", "1"], client, capsys)
+
+    assert client.calls == [("get_workouts", (0, 1), {})]
+    assert result == [SUMMARY]
+
+
 class PagedClient:
     """Serves `get_workouts` from a library of `size` workouts."""
 

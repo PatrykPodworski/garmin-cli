@@ -1,10 +1,10 @@
 import argparse
 import math
-import sys
 from datetime import datetime
 from typing import Any
 
 from garmin_cli.client import Connect
+from garmin_cli.output import note
 
 
 def positive_weight(value: str) -> float:
@@ -37,11 +37,7 @@ def local_time(value: str) -> str:
 def create_weight(args: argparse.Namespace, connect: Connect) -> Any:
     at = args.at or datetime.now().replace(second=0, microsecond=0).isoformat()
     created = connect().add_weigh_in(args.weight, args.unit, at)
-    print(
-        f"garmin: Logged weight {args.weight:g} {args.unit} "
-        f"at {at[:16].replace('T', ' ')}.",
-        file=sys.stderr,
-    )
+    note(f"Logged weight {args.weight:g} {args.unit} at {at[:16].replace('T', ' ')}.")
     if created is not None:
         return created
     # Garmin answers the POST with no body, so print what was logged.

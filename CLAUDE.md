@@ -92,7 +92,9 @@ Read commands are grouped by domain, one module per group (`health.py`, `sleep.p
 A command that changes Garmin data gets its own module, named `<group>_<verb>.py`, and
 imports shared read helpers from its group. Time and date conversion lives in `dates.py`;
 argument helpers that several groups share (ID validators, `--raw`, `--limit`, `--file`
-sources) live in `arguments.py`.
+sources) live in `arguments.py`. Output helpers (`note()` for a `garmin: …` stderr
+line, `compact()`, `delete_or_preview()`) live in `output.py`; `not_found()` maps
+Garmin's 404 in `errors.py`.
 
 ## Testing
 

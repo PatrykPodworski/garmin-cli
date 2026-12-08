@@ -1,9 +1,9 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.activities import add_activity_id, fetch_activity
 from garmin_cli.client import Connect
+from garmin_cli.output import delete_or_preview
 
 
 def delete_activity(args: argparse.Namespace, connect: Connect) -> Any:
@@ -14,12 +14,9 @@ def delete_activity(args: argparse.Namespace, connect: Connect) -> Any:
     what = f'"{name}"' if name is not None else f"activity {args.id}"
     if start:
         what += f" ({start[:16].replace('T', ' ')})"
-    if args.dry_run:
-        print(f"garmin: Would delete {what}.", file=sys.stderr)
-        return {"would_delete": int(args.id)}
-    client.delete_activity(args.id)
-    print(f"garmin: Deleted {what}.", file=sys.stderr)
-    return {"deleted": int(args.id)}
+    return delete_or_preview(
+        args.dry_run, what, int(args.id), lambda: client.delete_activity(args.id)
+    )
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

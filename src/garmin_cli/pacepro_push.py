@@ -1,9 +1,9 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.devices import device_id, find_device
+from garmin_cli.output import compact, note
 from garmin_cli.pacepro import add_pacepro_id, fetch_plan, plan_path
 
 
@@ -23,10 +23,9 @@ def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
         else f"PacePro plan {args.id}"
     )
     device_name = device.get("displayName") or device.get("productDisplayName")
-    print(
-        f'garmin: Queued {what} for device "{device_name}" (ID {args.device}). '
-        "The watch gets it on its next sync.",
-        file=sys.stderr,
+    note(
+        f'Queued {what} for device "{device_name}" (ID {args.device}). '
+        "The watch gets it on its next sync."
     )
     if args.raw:
         return answer
@@ -36,7 +35,7 @@ def push_plan(args: argparse.Namespace, connect: Connect) -> Any:
         "device_id": args.device,
         "device": device_name,
     }
-    return {key: value for key, value in sent.items() if value is not None}
+    return compact(sent)
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

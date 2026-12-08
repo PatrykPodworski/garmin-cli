@@ -1,9 +1,9 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.courses import add_course_id, course_plans, course_write, fetch_course
+from garmin_cli.output import delete_or_preview
 
 
 def plan_label(plan: dict[str, Any]) -> str:
@@ -20,12 +20,12 @@ def delete_course(args: argparse.Namespace, connect: Connect) -> Any:
         what += f" and its PacePro plan {labels[0]}"
     elif labels:
         what += f" and its {len(labels)} PacePro plans {', '.join(labels)}"
-    if args.dry_run:
-        print(f"garmin: Would delete {what}.", file=sys.stderr)
-        return {"would_delete": args.id}
-    course_write(args.id, lambda: client.delete_course(args.id))
-    print(f"garmin: Deleted {what}.", file=sys.stderr)
-    return {"deleted": args.id}
+    return delete_or_preview(
+        args.dry_run,
+        what,
+        args.id,
+        lambda: course_write(args.id, lambda: client.delete_course(args.id)),
+    )
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

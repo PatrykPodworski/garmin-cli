@@ -34,6 +34,13 @@ def test_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
     assert "sleep set" not in help
 
 
+def test_parsed_command_fails_with_the_parser_of_its_verb() -> None:
+    parser = build_parser()
+    args = parser.parse_args(["workout", "calendar"])
+    workout = cast(CliParser, parser.commands["workout"])
+    assert args.parser is workout.commands["calendar"]
+
+
 def command_paths() -> list[list[str]]:
     """Every noun, and every noun with each of its verbs."""
     paths = []

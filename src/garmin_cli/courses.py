@@ -2,11 +2,12 @@ import argparse
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from garminconnect import GarminConnectConnectionError, GarminConnectNotFoundError
+from garminconnect import GarminConnectConnectionError
 
 from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
-from garmin_cli.errors import GarminCliError
+from garmin_cli.errors import GarminCliError, not_found
+from garmin_cli.output import compact
 
 # A course's `rulePK`, the same rule IDs as an activity's `accessControlRuleDTO`.
 PRIVACY = {"public": 1, "private": 2}
@@ -38,7 +39,7 @@ def summarize(raw: dict[str, Any], types: Mapping[Any, str]) -> dict[str, Any]:
         "elevation_loss_m": raw.get("elevationLossMeter"),
         "privacy": rules.get(raw.get("rulePK")),
     }
-    return {name: value for name, value in summary.items() if value is not None}
+    return compact(summary)
 
 
 def course_list(args: argparse.Namespace, connect: Connect) -> Any:
@@ -51,10 +52,8 @@ def course_list(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def fetch_course(client: GarminClient, course_id: int) -> dict[str, Any]:
-    try:
+    with not_found(f"No course with ID {course_id}.", LIST_IDS):
         return client.get_course(course_id)
-    except GarminConnectNotFoundError:
-        raise GarminCliError(f"No course with ID {course_id}.", LIST_IDS) from None
 
 
 def course_plans(client: GarminClient, course_id: int) -> list[dict[str, Any]]:

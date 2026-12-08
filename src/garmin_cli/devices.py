@@ -4,6 +4,7 @@ from typing import Any
 from garmin_cli.arguments import add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
+from garmin_cli.output import compact
 
 LIST_IDS = "Run 'garmin device list' to list IDs."
 
@@ -17,7 +18,7 @@ def summarize(raw: dict[str, Any]) -> dict[str, Any]:
         "name": raw.get("displayName"),
         "model": raw.get("productDisplayName"),
     }
-    return {name: value for name, value in summary.items() if value is not None}
+    return compact(summary)
 
 
 def find_device(client: GarminClient, device_id: int) -> dict[str, Any]:

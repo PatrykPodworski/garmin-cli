@@ -1,10 +1,10 @@
 import argparse
-import sys
 from typing import Any
 
 from garmin_cli.client import Connect
 from garmin_cli.courses import add_course_id, fetch_course
 from garmin_cli.devices import device_id, find_device
+from garmin_cli.output import compact, note
 
 
 def push_course(args: argparse.Namespace, connect: Connect) -> Any:
@@ -34,10 +34,9 @@ def push_course(args: argparse.Namespace, connect: Connect) -> Any:
         api=True,
     )
     device_name = device.get("displayName") or device.get("productDisplayName")
-    print(
-        f'garmin: Queued course "{name}" (ID {args.id}) for device "{device_name}" '
-        f"(ID {args.device}). The watch gets it on its next sync.",
-        file=sys.stderr,
+    note(
+        f'Queued course "{name}" (ID {args.id}) for device "{device_name}" '
+        f"(ID {args.device}). The watch gets it on its next sync."
     )
     if args.raw:
         return answer
@@ -49,7 +48,7 @@ def push_course(args: argparse.Namespace, connect: Connect) -> Any:
         "device": device_name,
         "message_id": message.get("messageId"),
     }
-    return {key: value for key, value in sent.items() if value is not None}
+    return compact(sent)
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

@@ -12,14 +12,13 @@ from garminconnect import (
     Garmin,
     GarminConnectAuthenticationError,
     GarminConnectConnectionError,
-    GarminConnectNotFoundError,
 )
 
 from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.dates import add_range_arguments, check_range
-from garmin_cli.errors import ISSUES, GarminCliError, client_error
-from garmin_cli.output import NO_STDOUT
+from garmin_cli.errors import ISSUES, GarminCliError, client_error, not_found
+from garmin_cli.output import NO_STDOUT, compact, note
 
 # Output name -> Garmin key. A list item and a detail `summaryDTO` name the
 # aerobic training effect differently, so either key fills `aerobic_te`.
@@ -103,7 +102,7 @@ def summarize(raw: dict[str, Any], type_key: str | None) -> dict[str, Any]:
         name: next((raw[key] for key in keys if raw.get(key) is not None), None)
         for name, keys in FIELDS.items()
     }
-    summary = {name: value for name, value in picked.items() if value is not None}
+    summary = compact(picked)
     if type_key:
         summary["type"] = type_key
     speed = raw.get("averageSpeed")
@@ -159,22 +158,26 @@ def activities(args: argparse.Namespace, connect: Connect) -> Any:
 
 
 def fetch_activity(client: GarminClient, activity_id: str) -> dict[str, Any]:
-    try:
+    with not_found(
+        f"No activity with ID {activity_id}.",
+        "Run 'garmin activity list' to list recent IDs.",
+    ):
         return client.get_activity(activity_id)
-    except GarminConnectNotFoundError:
-        raise GarminCliError(
-            f"No activity with ID {activity_id}.",
-            "Run 'garmin activity list' to list recent IDs.",
-        ) from None
 
 
-def activity(args: argparse.Namespace, connect: Connect) -> Any:
-    client = connect()
-    summary = fetch_activity(client, args.id)
-    splits = client.get_activity_splits(args.id)
-    zones = client.get_activity_hr_in_timezones(args.id)
-    if args.raw:
-        return {"summary": summary, "splits": splits, "hr_zones": zones}
+def activity_data(client: GarminClient, activity_id: str) -> dict[str, Any]:
+    """Garmin's answers for one activity, as `--raw` prints them."""
+    return {
+        "summary": fetch_activity(client, activity_id),
+        "splits": client.get_activity_splits(activity_id),
+        "hr_zones": client.get_activity_hr_in_timezones(activity_id),
+    }
+
+
+def activity_record(client: GarminClient, activity_id: str) -> dict[str, Any]:
+    """One activity with its laps and HR zones, as `garmin activity view` shows it."""
+    data = activity_data(client, activity_id)
+    summary, splits, zones = data["summary"], data["splits"], data["hr_zones"]
     type_key = summary.get("activityTypeDTO", {}).get("typeKey")
     result = summarize({**summary, **summary.get("summaryDTO", {})}, type_key)
     laps = [summarize(lap, type_key) for lap in splits.get("lapDTOs", [])]
@@ -190,6 +193,13 @@ def activity(args: argparse.Namespace, connect: Connect) -> Any:
         for zone in zones or []
     ]
     return result
+
+
+def activity(args: argparse.Namespace, connect: Connect) -> Any:
+    client = connect()
+    if args.raw:
+        return activity_data(client, args.id)
+    return activity_record(client, args.id)
 
 
 def fit_file(original: bytes, activity_id: str) -> bytes:
@@ -257,10 +267,7 @@ def activity_download(args: argparse.Namespace, connect: Connect) -> Any:
     Path(args.output).write_bytes(data)
     name = summary.get("activityName")
     what = f'"{name}"' if name is not None else args.id
-    print(
-        f"garmin: Saved activity {what} as {args.output} ({len(data)} bytes).",
-        file=sys.stderr,
-    )
+    note(f"Saved activity {what} as {args.output} ({len(data)} bytes).")
     return {
         "id": int(args.id),
         "format": args.format,
@@ -282,7 +289,7 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
     list_parser.add_argument("--type", help="running, cycling, swimming, ...")
     add_limit_argument(list_parser, "activities")
     add_raw_argument(list_parser)
-    list_parser.set_defaults(run=activities, parser=list_parser)
+    list_parser.set_defaults(run=activities)
     view_parser = commands.add_parser(
         "view",
         help="one activity with laps and HR zones",
@@ -312,4 +319,4 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
         required=True,
         help="file to write, overwritten if it exists; - for stdout",
     )
-    download_parser.set_defaults(run=activity_download, parser=download_parser)
+    download_parser.set_defaults(run=activity_download)

@@ -1,10 +1,10 @@
 import argparse
-import sys
 from datetime import date
 from typing import Any
 
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.dates import DATE_WORDS, parse_date
+from garmin_cli.output import note
 from garmin_cli.workouts import add_workout_id, fetch_workout
 
 
@@ -25,10 +25,9 @@ def schedule(
 def schedule_workout(args: argparse.Namespace, connect: Connect) -> Any:
     client = connect()
     entry = schedule(client, fetch_workout(client, args.id), args.date)
-    print(
-        f'garmin: Scheduled workout "{entry["name"]}" (ID {entry["workout_id"]}) '
-        f"for {entry['date']}.",
-        file=sys.stderr,
+    note(
+        f'Scheduled workout "{entry["name"]}" (ID {entry["workout_id"]}) '
+        f"for {entry['date']}."
     )
     return entry
 
