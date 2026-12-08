@@ -924,8 +924,11 @@ garmin pacepro create --course 1234567 --goal-pace 5:45 --name "Hill race"
 
 Computes a PacePro plan from a saved course and saves it to Garmin Connect. stdout
 is the saved plan with the keys of `garmin pacepro view`, and stderr
-`garmin: Created PacePro plan 7654321 from course 1234567.` Each run saves a new
-plan. `--dry-run` prints the plan it would save and saves nothing.
+`garmin: Created PacePro plan 7654321 from course 1234567.` When Garmin accepts
+the plan but does not return its ID, stdout is the plan as sent, stderr says
+`garmin: Sent a PacePro plan from course 1234567, but Garmin did not return its ID.
+Run 'garmin pacepro list' to find it.`, and the exit status is 0. Each run saves a
+new plan. `--dry-run` prints the plan it would save and saves nothing.
 
 - `--course` takes an `id` from `garmin course list`. An unknown ID, or a course
   without a GPS track with elevation of at least 1 m, exits 1 before anything is

@@ -194,6 +194,24 @@ def test_pacepro_create_prints_what_garmin_stored(
     )
 
 
+# garminconnect answers {} to an HTTP 204; a list answer is also possible.
+@pytest.mark.parametrize("answer", [{}, [], [STORED]])
+def test_pacepro_create_answer_without_an_id_points_to_the_list(
+    answer: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = create_client(answer=answer)
+
+    code, out, err = run(CREATE, client, capsys)
+
+    assert (code, json.loads(out), err) == (
+        0,
+        SHOWN,
+        "garmin: Sent a PacePro plan from course 111, but Garmin did not return its "
+        "ID. Run 'garmin pacepro list' to find it.\n",
+    )
+    assert posted(client)["paceBandSummary"]["name"] == "Test Loop"
+
+
 def test_pacepro_create_dry_run_prints_the_plan_and_saves_nothing(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
