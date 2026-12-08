@@ -1,6 +1,7 @@
 import argparse
 import math
-from typing import Any
+from collections.abc import Callable
+from typing import Any, NoReturn
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from garmin_cli import activity_upload
@@ -57,6 +58,17 @@ def kilocalories(value: str) -> float:
     return number
 
 
+def require_time_zone(time_zone: str, fail: Callable[[str], NoReturn]) -> None:
+    """Fails with exit 2 unless `time_zone` is an IANA name this machine knows."""
+    try:
+        ZoneInfo(time_zone)
+    except (ZoneInfoNotFoundError, ValueError):
+        fail(
+            f"Unknown time zone '{time_zone}'. Pass --tz with an IANA name, "
+            "for example --tz Europe/Warsaw."
+        )
+
+
 def create_activity(args: argparse.Namespace, connect: Connect) -> Any:
     given = [option for option in MANUAL if getattr(args, option[2:]) is not None]
     if args.file is not None:
@@ -71,13 +83,7 @@ def create_activity(args: argparse.Namespace, connect: Connect) -> Any:
             "Could not find this machine's time zone. "
             "Pass --tz, for example --tz Europe/Warsaw."
         )
-    try:
-        ZoneInfo(time_zone)
-    except (ZoneInfoNotFoundError, ValueError):
-        args.parser.fail(
-            f"Unknown time zone '{time_zone}'. Pass --tz with an IANA name, "
-            "for example --tz Europe/Warsaw."
-        )
+    require_time_zone(time_zone, args.parser.fail)
     client = connect()
     types = [activity_type["typeKey"] for activity_type in client.get_activity_types()]
     require_type(args.type, types, args.parser.fail)

@@ -1,14 +1,14 @@
 ---
 name: garmin
-description: Use when the user asks about their Garmin data — workouts (runs, rides), sleep or sleep score, weight, body fat, blood pressure, calories burned, resting heart rate, body battery, stress, training readiness, training status, training load, recovery time or HRV status — or asks to adjust a night's sleep times, log or delete a weigh-in, log or delete a blood pressure reading, add a manual activity, upload a FIT, GPX or TCX activity file, delete an activity, download an activity as a FIT or GPX file, find a workout in their workout library, create or change a structured running workout, create a strength workout with exercises, sets, reps and weights, look up a strength exercise name, delete a workout, put a workout on their calendar, take it off or see what is scheduled, save a GPX file as a course, list or look up their courses, rename a course or change its privacy, send a course to their watch, delete a course, list, look up or delete their PacePro pacing plans, create a PacePro plan from a course, rename a PacePro plan or change its goal time or pace, send a PacePro plan to their watch, list their devices, check whether they are logged in to Garmin, or log out.
+description: Use when the user asks about their Garmin data — workouts (runs, rides), sleep or sleep score, weight, body fat, blood pressure, calories burned, resting heart rate, body battery, stress, training readiness, training status, training load, recovery time or HRV status — or asks to adjust a night's sleep times, log or delete a weigh-in, log or delete a blood pressure reading, add or correct a manual activity, upload a FIT, GPX or TCX activity file, delete an activity, download an activity as a FIT or GPX file, find a workout in their workout library, create or change a structured running workout, create a strength workout with exercises, sets, reps and weights, look up a strength exercise name, delete a workout, put a workout on their calendar, take it off or see what is scheduled, save a GPX file as a course, list or look up their courses, rename a course or change its privacy, send a course to their watch, delete a course, list, look up or delete their PacePro pacing plans, create a PacePro plan from a course, rename a PacePro plan or change its goal time or pace, send a PacePro plan to their watch, list their devices, check whether they are logged in to Garmin, or log out.
 ---
 
 # garmin
 
 `garmin` reads the user's Garmin Connect data and prints JSON. Run it with Bash.
-Twenty commands change data: `garmin weight create`, `garmin weight delete`,
+Twenty-one commands change data: `garmin weight create`, `garmin weight delete`,
 `garmin bp create`, `garmin bp delete`, `garmin sleep set`, `garmin activity create`,
-`garmin activity delete`, `garmin workout create`, `garmin workout edit`,
+`garmin activity edit`, `garmin activity delete`, `garmin workout create`, `garmin workout edit`,
 `garmin workout delete`, `garmin workout schedule`, `garmin workout unschedule`,
 `garmin course create`, `garmin course push`, `garmin course edit`,
 `garmin course delete`,
@@ -51,6 +51,7 @@ garmin activity list --limit 5 --type running --from DATE --to DATE  # newest fi
 garmin activity view ID                # one activity with laps and HR zones; ID from `activity list`
 garmin activity create --type KEY --start "YYYY-MM-DD HH:MM" --duration MIN [--distance KM] [--calories KCAL] [--name NAME]  # private manual activity
 garmin activity create --file FILE     # upload a FIT, GPX or TCX file; `-` reads stdin; no other options
+garmin activity edit ID [--name NAME] [--type KEY] [--start "YYYY-MM-DD HH:MM"] [--duration MIN] [--distance KM] [--calories KCAL] [--tz ZONE]  # change only the options given; a recorded activity takes only --name and --type
 garmin activity delete ID [--dry-run]  # delete an activity; ID from `activity list`
 garmin activity download ID [--format fit|gpx|tcx|kml|csv] --output FILE  # save the recording as a file (default fit); --output - writes it to stdout for a pipe
 garmin workout list --limit 50          # workout library, newest created first, default limit 20
@@ -115,6 +116,11 @@ garmin device list                      # devices on the account: id, name, mode
   retrying, so the activity is not created twice. A file Garmin already has exits 1
   and names the existing activity's ID. `Could not read activity ID back` means the
   activity exists: run `garmin activity view ID` instead of creating it again.
+- `garmin activity edit` writes to the user's Garmin account. Run it only with the
+  values the user gave you. Use it to correct a manual activity instead of deleting
+  and creating it again, so the activity keeps its ID. Garmin does not estimate the
+  calories again: when the user changes the distance or duration, ask whether to
+  change `--calories` too.
 - `garmin activity delete` deletes without asking and cannot be undone. Run it only
   for an activity the user asked you to delete. When the user names the activity by
   date or name instead of ID, look up its ID with `garmin activity list`, run

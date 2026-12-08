@@ -79,7 +79,7 @@ def test_every_command_help_has_a_description_and_an_example_that_parses(
 ) -> None:
     leaves = [path for path in command_paths() if len(path) == 2 or path == ["help"]]
 
-    assert len(leaves) == 41
+    assert len(leaves) == 42
     for path in leaves:
         shown = help_output(["help", *path], capsys)
         example = re.search(r"\nexample:\n  (garmin .+)\n$", shown)
@@ -257,12 +257,12 @@ CONFLICT = (
         (
             ["activity", "123"],
             "Unknown command '123'. Run 'garmin activity "
-            "<command>', one of: list, view, download, create, delete.",
+            "<command>', one of: list, view, download, create, edit, delete.",
         ),
         (
             ["activity", "add", "--type", "running"],
             "Unknown command 'add'. Run 'garmin activity <command>', one of: list, "
-            "view, download, create, delete.",
+            "view, download, create, edit, delete.",
         ),
         (["workouts"], "Unknown command 'workouts'. Did you mean 'workout'?"),
         (

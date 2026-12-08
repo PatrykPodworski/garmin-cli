@@ -434,6 +434,30 @@ stderr says to look in `garmin activity list` in a minute, and the exit status i
 file Garmin already has exits with status 1:
 `garmin: 'morning-run.fit' is already on Garmin Connect as activity 1234567890. Run 'garmin activity view 1234567890' to see it.`
 
+### activity edit
+
+```sh
+garmin activity edit 1234567890 --distance 4.3 --calories 266.7
+garmin activity edit 1234567890 --start "2026-07-05 12:30" --duration 50
+garmin activity edit 1234567890 --name "Park walk" --type walking
+```
+
+Changes an activity on Garmin Connect, for example a manual entry logged without
+its distance, and prints it as `garmin activity view` does. Only the options given
+change, and the activity keeps its ID. The options are the ones of `activity create`:
+`--name`, `--type`, `--start`, `--duration` (whole minutes), `--distance`
+(kilometers), `--calories` (kilocalories) and `--tz`. `--start` is local time in the
+activity's own time zone, or in `--tz` when it is given; `--tz` alone keeps the
+local start time. Garmin does not estimate the calories again after an edit: give
+`--calories` with a new distance or duration.
+
+A recorded activity, from a watch or an uploaded file, takes only `--name` and
+`--type`; the others exit with status 1:
+`garmin: Activity 1234567890 is a recording, so its --distance comes from the recording. Edit only --name or --type of a recorded activity.`
+No option exits with status 2. The command first reads the activity, so an unknown
+ID fails with the `garmin activity view` message and changes nothing. stderr gets
+`garmin: Updated activity "Park walk" (ID 1234567890).`
+
 ### activity delete
 
 ```sh
