@@ -466,6 +466,33 @@ def test_debug_reraises_unexpected_error() -> None:
         main(["--debug", "stats", "view"], connect=lambda: client)
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["stats", "--debug", "view"],
+        ["stats", "view", "--debug"],
+        ["stats", "view", "2026-07-05", "--debug"],
+    ],
+)
+def test_debug_after_the_command_reraises_unexpected_error(argv: list[str]) -> None:
+    client: Any = RaisingClient(KeyError("x"))
+
+    with pytest.raises(KeyError):
+        main(argv, connect=lambda: client)
+
+
+def test_without_debug_unexpected_error_is_one_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client: Any = RaisingClient(KeyError("x"))
+
+    assert main(["stats", "view"], connect=lambda: client) == 1
+    assert (
+        capsys.readouterr().err
+        == f"garmin: Unexpected error (KeyError: 'x'). {UNEXPECTED}\n"
+    )
+
+
 def test_debug_keeps_expected_error_message(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

@@ -1126,8 +1126,9 @@ shortened to `?…`, `Bearer` values to `Bearer …`, and the whole cut to 100 c
 When the reader of stdout closes the pipe early, as `garmin … | head` does,
 `garmin` stops writing and exits 1 without a message.
 
-`garmin --debug <command>` prints the full Python traceback for an unexpected error
-instead of the one-line message.
+`--debug` prints the full Python traceback for an unexpected error instead of the
+one-line message. It goes anywhere in the command line: `garmin --debug stats view`
+and `garmin stats view --debug` both work.
 
 Include the output of `garmin --version` when you report a bug.
 
