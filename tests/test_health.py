@@ -56,18 +56,12 @@ def test_weight_records_per_weigh_in(capsys: pytest.CaptureFixture[str]) -> None
             "date": "2026-07-05",
             "time": "07:35:00",
             "weight_kg": 70.5,
-            "body_fat_pct": 18.5,
-            "muscle_mass_kg": 31.25,
-            "body_water_pct": 55.2,
         },
         {
             "id": None,
             "date": "2026-07-05",
             "time": "18:20:00",
             "weight_kg": 71.0,
-            "body_fat_pct": None,
-            "muscle_mass_kg": None,
-            "body_water_pct": None,
         },
     ]
     assert next(iter(records[0])) == "id"

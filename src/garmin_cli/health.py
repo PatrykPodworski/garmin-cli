@@ -21,9 +21,6 @@ def weight(args: argparse.Namespace, connect: Connect) -> Any:
             "date": metric["calendarDate"],
             "time": wall_clock(metric["date"]).strftime("%H:%M:%S"),
             "weight_kg": kilograms(metric.get("weight")),
-            "body_fat_pct": metric.get("bodyFat"),
-            "muscle_mass_kg": kilograms(metric.get("muscleMass")),
-            "body_water_pct": metric.get("bodyWater"),
         }
         for day in data.get("dailyWeightSummaries", [])
         for metric in day.get("allWeightMetrics", [])
@@ -64,7 +61,7 @@ def register(
             weight_commands,
             weight,
             "weigh-ins in a date range",
-            "Weigh-ins, with their ID and body composition,",
+            "Weigh-ins, with their ID (--raw adds body composition),",
             "weight",
         ),
         (

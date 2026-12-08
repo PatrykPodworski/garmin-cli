@@ -772,7 +772,7 @@ def test_weight_rounds_summary_not_raw(capsys: pytest.CaptureFixture[str]) -> No
     [record] = run_json(["weight", "list"], client, capsys)
     raw = run_json(["weight", "list", "--raw"], client, capsys)
 
-    assert (record["weight_kg"], record["body_fat_pct"]) == (70.41, 18.5)
+    assert record["weight_kg"] == 70.41
     assert raw == weigh_ins
 
 
