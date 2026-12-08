@@ -10,6 +10,8 @@ from test_strength import PLAN, STRENGTH, UPLOADED
 from test_workout_create import WORKOUT, run, write
 from test_workouts import DETAIL, SUMMARY
 
+from garmin_cli.steps import parse_steps
+
 SHOWN = {
     **SUMMARY,
     "steps": [
@@ -160,19 +162,126 @@ def test_workout_edit_update_error_exits_1(
     ]
 
 
-def test_workout_edit_missing_file_option_exits_2(
+STEPS = "warmup 15min; 5x(run 1km @4:10-4:20; recovery 2min); cooldown 10min"
+
+
+def test_workout_edit_steps_replace_the_steps_and_keep_the_rest(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = edit_client()
 
-    result = run(["workout", "edit", "501"], client, capsys)
+    code, out, err = run(["workout", "edit", "501", "--steps", STEPS], client, capsys)
+
+    assert (code, json.loads(out)) == (0, SHOWN)
+    assert err == 'garmin: Updated workout "Test Intervals" (ID 501).\n'
+    [_, (name, (workout_id, sent), _), _] = client.calls
+    assert (name, workout_id) == ("update_workout", 501)
+    kept = {
+        key: value
+        for key, value in DETAIL.items()
+        if key not in ("workoutSegments", "sportType")
+        and not key.startswith("estimated")
+    }
+    assert sent == {**kept, **parse_steps(STEPS)}
+
+
+def test_workout_edit_name_keeps_the_steps(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = edit_client()
+
+    code, _, err = run(["workout", "edit", "501", "--name", "Hills"], client, capsys)
+
+    assert (code, err) == (0, 'garmin: Updated workout "Hills" (ID 501).\n')
+    assert client.calls[1] == (
+        "update_workout",
+        (501, {**DETAIL, "workoutName": "Hills"}),
+        {},
+    )
+
+
+def test_workout_edit_steps_and_name(capsys: pytest.CaptureFixture[str]) -> None:
+    client = edit_client()
+
+    code, _, _ = run(
+        ["workout", "edit", "501", "--steps", "run 5km", "--name", "Hills"],
+        client,
+        capsys,
+    )
+
+    sent = client.calls[1][1][1]
+    assert (code, sent["workoutName"]) == (0, "Hills")
+    assert sent["workoutSegments"] == parse_steps("run 5km")["workoutSegments"]
+
+
+def test_workout_edit_steps_unknown_id_exits_1_without_update(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = edit_client(GarminConnectNotFoundError("API Error 404"))
+
+    result = run(["workout", "edit", "501", "--steps", "run 5km"], client, capsys)
 
     assert result == (
-        2,
+        1,
         "",
-        "garmin: Missing --file for 'garmin workout edit'. Run 'garmin workout edit "
-        "--help'.\n",
+        "garmin: No workout with ID 501. Run 'garmin workout list' to list IDs.\n",
     )
+    assert [call[0] for call in client.calls] == ["get_workout_by_id"]
+
+
+def test_workout_edit_steps_refuse_another_sport(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = edit_client(STRENGTH_TARGET)
+
+    result = run(["workout", "edit", "501", "--steps", "run 5km"], client, capsys)
+
+    assert result == (
+        1,
+        "",
+        "garmin: Workout 501 is not a running workout. Check the ID with 'garmin "
+        "workout list', or edit it with --file.\n",
+    )
+    assert [call[0] for call in client.calls] == ["get_workout_by_id"]
+
+
+MISSING = (
+    "Missing --steps, --name or --file for 'garmin workout edit'. Run 'garmin "
+    "workout edit --help'."
+)
+NOT_BOTH = (
+    "Give either --file or --steps and --name, not both. --file replaces the whole "
+    "workout."
+)
+
+
+@pytest.mark.parametrize(
+    ("words", "message"),
+    [
+        ([], MISSING),
+        (["--steps", "run 5km", "--file", "workout.json"], NOT_BOTH),
+        (["--name", "Hills", "--file", "workout.json"], NOT_BOTH),
+        (
+            ["--steps", "run 5km", "--strength"],
+            "Option '--strength' reads its workout from --file. Add --file FILE, or "
+            "drop --strength to give steps.",
+        ),
+        (
+            ["--steps", "jog 5km"],
+            "Unknown step kind 'jog' in 'jog 5km'. Use warmup, run, recovery or "
+            "cooldown.",
+        ),
+        (["--name", ""], "The workout name is empty. Give a name, like 'Intervals'."),
+    ],
+)
+def test_workout_edit_invalid_options_exit_2_without_calls(
+    capsys: pytest.CaptureFixture[str], words: list[str], message: str
+) -> None:
+    client = edit_client()
+
+    result = run(["workout", "edit", "501", *words], client, capsys)
+
+    assert result == (2, "", f"garmin: {message}\n")
     assert client.calls == []
 
 

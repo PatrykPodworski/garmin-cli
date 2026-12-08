@@ -509,23 +509,41 @@ catalog shows as `CATEGORY/EXERCISE_NAME`.
 ### workout create
 
 ```sh
-garmin workout create --file intervals.json
+garmin workout create "6 x 400" "warmup 10min; 6x(run 400m @3:50-4:00; recovery 90s); cooldown 10min"
+garmin workout create "Easy 8k" "run 8km @z2" --schedule tomorrow
 garmin workout create --file intervals.json --schedule 2026-07-06
 cat intervals.json | garmin workout create --file -
 garmin workout create --strength --file upper.json
 ```
 
-Saves a structured workout to the Garmin Connect workout library. The file holds
-one workout in Garmin's own JSON format, the shape `garmin workout view ID --raw` prints;
-`skills/garmin/SKILL.md` has a complete example with a warm-up, a repeat group with
-a pace target and a cool-down, and lists the step, end condition and target IDs.
-Pace targets are in meters per second. `--file -` reads the workout from stdin.
+Saves a structured workout to the Garmin Connect workout library. Give a running
+workout as NAME and STEPS, or any workout as `--file` in Garmin's own JSON format.
 `--schedule DATE` also puts the workout on the calendar, and the watch gets it on
 its next sync.
 
-garmin-cli checks only that the input is a JSON object with `workoutName`,
-`sportType` and `workoutSegments`, and exits with status 2 otherwise; Garmin checks
-the rest. stdout is
+STEPS lists the steps, separated by `;`. A step is `KIND END [@TARGET]`:
+
+- KIND is `warmup`, `run`, `recovery` or `cooldown`.
+- END is a time (`90s`, `10min`, `1.5min`, `1h`), a distance (`400m`, `5km`) or
+  `lap`, which ends the step when you press the lap button. `m` is meters; minutes
+  are `min`.
+- TARGET is optional: a pace range per km, faster pace first (`@3:50-4:00`), or a
+  heart-rate zone (`@z1` to `@z5`).
+- `Nx( … )` repeats the steps inside N times. A repeat cannot hold another repeat.
+
+The step string makes running workouts only. garmin-cli checks it before it logs
+in: a bad step exits with status 2 and names it, for example
+`garmin: Unknown step kind 'jog' in 'jog 10min'. Use warmup, run, recovery or cooldown.`
+NAME and STEPS together with `--file` also exit with status 2.
+
+`--file` holds one workout in Garmin's own JSON format, the shape
+`garmin workout view ID --raw` prints; `skills/garmin/SKILL.md` has a complete
+example and lists the step, end condition and target IDs. Pace targets are in meters
+per second. `--file -` reads the workout from stdin. garmin-cli checks only that the
+input is a JSON object with `workoutName`, `sportType` and `workoutSegments`, and
+exits with status 2 otherwise; Garmin checks the rest.
+
+stdout is
 `{"id": 1234567890, "name": "5 x 1 km", "estimated_duration_min": 55.0, "scheduled": "2026-07-06"}`
 and stderr
 `garmin: Created workout "5 x 1 km" (ID 1234567890) and scheduled it for 2026-07-06.`
@@ -586,20 +604,31 @@ not supported. Output, `--schedule` and errors are the same as for any other
 ### workout edit
 
 ```sh
+garmin workout edit 1234567890 --steps "warmup 15min; 5x(run 1km @4:10-4:20; recovery 2min); cooldown 10min"
+garmin workout edit 1234567890 --name "5 x 1 km hills"
 garmin workout view 1234567890 --raw > intervals.json
 # change intervals.json
 garmin workout edit 1234567890 --file intervals.json
 garmin workout edit 1234567890 --strength --file upper.json
 ```
 
-Replaces a workout in the Garmin Connect workout library with the workout in the
-file. The workout keeps its ID, so its calendar entries stay. Garmin replaces the
-whole workout, so start from the `garmin workout view ID --raw` output and change only
-what you need. `--file -` reads the workout from stdin. The input check is the same
-as for `workout create`, and the command reads the workout first, so an unknown ID
-fails with the `garmin workout view` message and changes nothing. stdout is the updated
-workout in the `garmin workout view` format and stderr
+Changes a workout in the Garmin Connect workout library. The workout keeps its ID,
+so its calendar entries stay. The command reads the workout first, so an unknown ID
+fails with the `garmin workout view` message and changes nothing. stdout is the
+updated workout in the `garmin workout view` format and stderr
 `garmin: Updated workout "5 x 1 km" (ID 1234567890).`
+
+`--steps` replaces all steps with steps written as for `workout create`, and `--name`
+replaces the name; the rest of the workout stays. Give one or both. `--steps` works on
+running workouts only; for any other sport the command exits 1 and changes nothing:
+`garmin: Workout 1234567890 is not a running workout. Check the ID with 'garmin workout list', or edit it with --file.`
+Garmin's duration and distance estimates for the old steps are not sent with the new
+steps.
+
+`--file` replaces the whole workout with the workout in the file. Start from the
+`garmin workout view ID --raw` output and change only what you need. `--file -` reads
+the workout from stdin, and the input check is the same as for `workout create`.
+`--file` does not combine with `--steps` or `--name`.
 
 `--strength` rebuilds the workout from a file in the short format of
 `workout create --strength` (see "Strength workouts" above), so changing an exercise

@@ -26,6 +26,14 @@ def workout_id(value: str) -> int:
     return number
 
 
+def workout_name(value: str) -> str:
+    if not value.strip():
+        raise argparse.ArgumentTypeError(
+            "The workout name is empty. Give a name, like 'Intervals'."
+        )
+    return value
+
+
 def summarize(raw: dict[str, Any]) -> dict[str, Any]:
     seconds = raw.get("estimatedDurationInSecs")
     summary = {

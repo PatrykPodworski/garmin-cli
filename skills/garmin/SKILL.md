@@ -51,8 +51,10 @@ garmin activity delete ID [--dry-run]  # delete an activity; ID from `activity l
 garmin activity download ID [--format fit|gpx|tcx|kml|csv] --output FILE  # save the recording as a file (default fit); --output - writes it to stdout for a pipe
 garmin workout list --limit 50          # workout library, newest created first, default limit 20
 garmin workout view ID                 # one workout with its steps; ID from `workout list`
+garmin workout create NAME STEPS [--schedule DATE]  # save a running workout from a step string, optionally on the calendar
 garmin workout create --file FILE [--schedule DATE]  # save a workout (Garmin JSON, - for stdin), optionally on the calendar
 garmin workout create --strength --file FILE [--schedule DATE]  # save a strength workout from the short format below
+garmin workout edit ID [--steps STEPS] [--name NAME]  # replace a running workout's steps, rename it; keeps the rest
 garmin workout edit ID --file FILE      # replace a workout with changed `workout view ID --raw` JSON; keeps ID and calendar
 garmin workout edit ID --strength --file FILE  # replace a strength workout with a file in the short format below; keeps ID and calendar
 garmin workout delete ID [--dry-run]   # delete a workout and its calendar entries; ID from `workout list`
@@ -113,13 +115,19 @@ garmin device list                      # devices on the account: id, name, mode
   for an activity the user asked you to delete. When the user names the activity by
   date or name instead of ID, look up its ID with `garmin activity list`, run
   `garmin activity delete ID --dry-run`, and confirm the match with the user first.
-- `garmin workout create` writes to the user's Garmin account. Build the workout the
-  user described from the example in "Workout JSON" below, or for a strength workout
-  from "Strength workout" below with `--strength`, and add `--schedule` only
-  for a date the user gave. When it exits 1 after `Created workout`, the workout
+- `garmin workout create` writes to the user's Garmin account. Write a running
+  workout the user described as a step string ("Step string" below). Use "Workout
+  JSON" only for what the step string cannot hold, and "Strength workout" with
+  `--strength` for a strength workout. Add `--schedule` only for a date the user
+  gave. When it exits 1 after `Created workout`, the workout
   exists but is not on the calendar: tell the user, and do not run it again.
-- `garmin workout edit` replaces the whole workout in the user's Garmin account.
-  Run it only for a workout the user asked you to change. Round-trip it: save
+- `garmin workout edit` changes a workout in the user's Garmin account. Run it only
+  for a workout the user asked you to change. To change the steps of a running
+  workout, write all of its steps as a step string and run
+  `garmin workout edit ID --steps STEPS`: it replaces every step and keeps the name,
+  note and calendar entries. Rebuild the string from `garmin workout view ID`, keeping
+  the steps the user did not ask to change. `--name NAME` renames it. When the
+  workout uses something the step string cannot hold, round-trip it instead: save
   `garmin workout view ID --raw` to a file, change only what the user asked, then run
   `garmin workout edit ID --file FILE` with the same ID. For a strength workout,
   write the whole workout in the "Strength workout" format instead and run
@@ -195,9 +203,29 @@ garmin device list                      # devices on the account: id, name, mode
 - Start with the summary. Add `--raw` only when the field you need is missing from it:
   raw output is the full Garmin response, many times larger.
 
+## Step string
+
+`garmin workout create NAME STEPS` and `garmin workout edit ID --steps STEPS` take a
+running workout as a short string:
+
+```sh
+garmin workout create "5 x 1 km" "warmup 10min; 5x(run 1km @4:50-5:10; recovery 2min); cooldown 10min"
+```
+
+- Steps are separated by `;`. A step is `KIND END [@TARGET]`.
+- KIND: `warmup`, `run`, `recovery` or `cooldown`.
+- END: a time (`90s`, `10min`, `1.5min`, `1h`), a distance (`400m`, `5km`), or `lap`
+  for the lap button. `m` is meters; write minutes as `min`.
+- TARGET, optional: a pace range per km with the faster pace first (`@4:50-5:10`),
+  or a heart-rate zone `@z1` to `@z5`. No other targets.
+- `Nx( … )` repeats the steps inside N times. A repeat cannot hold another repeat.
+- A bad string exits 2 before login and names the bad step. Fix that step and run
+  the command again.
+
 ## Workout JSON
 
-`garmin workout create` takes a workout in Garmin's own format. Copy this shape and
+`garmin workout create --file FILE` takes a workout in Garmin's own format, for what
+the step string cannot hold: another sport, or other steps, ends or targets. Copy this shape and
 change the names, counts and values. It has a 10-minute warm-up, 5 × (1 km at
 5:10–4:50 min/km, 2 minutes recovery) and a 10-minute cool-down.
 
