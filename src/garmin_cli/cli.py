@@ -3,6 +3,7 @@ function, returns JSON-serializable data, and `main` prints it to stdout."""
 
 import argparse
 import difflib
+import importlib.metadata
 import json
 import os
 import re
@@ -223,6 +224,11 @@ def build_parser() -> CliParser:
         "--debug",
         action="store_true",
         help="show the full traceback for unexpected errors",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"garmin {importlib.metadata.version('garmin-cli')}",
     )
     # Subparsers are CliParsers too; the cast matches the invariant type the
     # `register` functions take.

@@ -13,6 +13,7 @@ uv tool install git+https://github.com/PatrykPodworski/garmin-cli
 ```
 
 This puts `garmin` on your `PATH`. From a clone, run it with `uv run garmin` instead.
+`garmin --version` prints the installed version.
 
 ## Log in
 
@@ -1119,6 +1120,8 @@ When the reader of stdout closes the pipe early, as `garmin … | head` does,
 
 `garmin --debug <command>` prints the full Python traceback for an unexpected error
 instead of the one-line message.
+
+Include the output of `garmin --version` when you report a bug.
 
 ## Use from an agent
 
