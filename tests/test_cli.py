@@ -708,42 +708,46 @@ def test_interrupt_while_printing_exits_1_with_one_line(
     assert stdout.read_text() == ""
 
 
+LONG_TOKENS = '{"di_token": "' + "f" * 120 + '"}'
+QUESTION_MARK_TOKENS = '{"a": "x?y", "b": "fake-secret"}'
+
+
+@pytest.mark.parametrize(
+    ("tokens", "error", "shown"),
+    [
+        pytest.param(
+            '{"fake": "token"}',
+            ValueError('bad tokens {"fake": "token"}'),
+            "ValueError: bad tokens GARMINTOKENS",
+            id="token-json",
+        ),
+        pytest.param(
+            LONG_TOKENS,
+            RuntimeError(f"bad {LONG_TOKENS}"),
+            "RuntimeError: bad GARMINTOKENS",
+            id="hidden-before-the-cap",
+        ),
+        pytest.param(
+            QUESTION_MARK_TOKENS,
+            RuntimeError(f"bad {QUESTION_MARK_TOKENS}"),
+            "RuntimeError: bad GARMINTOKENS",
+            id="with-question-mark",
+        ),
+    ],
+)
 def test_error_message_hides_garmintokens(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tokens: str,
+    error: Exception,
+    shown: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("GARMINTOKENS", '{"fake": "token"}')
-    client = FakeClient(get_stats=ValueError('bad tokens {"fake": "token"}'))
-
-    assert main(["stats", "view"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
-        "garmin: Unexpected error (ValueError: bad tokens GARMINTOKENS). "
-        f"{UNEXPECTED}\n"
-    )
-
-
-def test_long_garmintokens_hidden_before_the_cap(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tokens = '{"di_token": "' + "f" * 120 + '"}'
     monkeypatch.setenv("GARMINTOKENS", tokens)
-    client = FakeClient(get_stats=RuntimeError(f"bad {tokens}"))
+    client = FakeClient(get_stats=error)
 
     assert main(["stats", "view"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
-        f"garmin: Unexpected error (RuntimeError: bad GARMINTOKENS). {UNEXPECTED}\n"
-    )
-
-
-def test_garmintokens_with_question_mark_hidden(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tokens = '{"a": "x?y", "b": "fake-secret"}'
-    monkeypatch.setenv("GARMINTOKENS", tokens)
-    client = FakeClient(get_stats=RuntimeError(f"bad {tokens}"))
-
-    assert main(["stats", "view"], connect=lambda: client) == 1
-    assert capsys.readouterr().err == (
-        f"garmin: Unexpected error (RuntimeError: bad GARMINTOKENS). {UNEXPECTED}\n"
+    assert (
+        capsys.readouterr().err == f"garmin: Unexpected error ({shown}). {UNEXPECTED}\n"
     )
 
 

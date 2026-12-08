@@ -113,20 +113,34 @@ def test_activities_recent_by_type(capsys: pytest.CaptureFixture[str]) -> None:
     assert client.calls == [("get_activities", (0, 20), {"activitytype": "cycling"})]
 
 
-def test_activities_to_without_from(capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    ("argv", "call"),
+    [
+        pytest.param(
+            ["--to", "2026-07-05"],
+            search(startDate="2000-01-01", endDate="2026-07-05"),
+            id="to-without-from",
+        ),
+        pytest.param(
+            ["--from", "2026-07-01"],
+            search(startDate="2026-07-01"),
+            id="from-without-to",
+        ),
+        pytest.param(
+            ["--from", "2026-07-05", "--to", "2026-07-05"],
+            search(startDate="2026-07-05", endDate="2026-07-05"),
+            id="same-day",
+        ),
+    ],
+)
+def test_activities_range_edges(
+    argv: list[str], call: tuple[Any, ...], capsys: pytest.CaptureFixture[str]
+) -> None:
     client = FakeClient(connectapi=[RUN])
 
-    run_json(["activity", "list", "--to", "2026-07-05"], client, capsys)
+    run_json(["activity", "list", *argv], client, capsys)
 
-    assert client.calls == [search(startDate="2000-01-01", endDate="2026-07-05")]
-
-
-def test_activities_from_without_to(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(connectapi=[RUN])
-
-    run_json(["activity", "list", "--from", "2026-07-01"], client, capsys)
-
-    assert client.calls == [search(startDate="2026-07-01")]
+    assert client.calls == [call]
 
 
 def test_activities_without_type(capsys: pytest.CaptureFixture[str]) -> None:
@@ -286,18 +300,6 @@ def test_activities_to_before_from_exits_2(
         "garmin: --to 2026-07-04 is before --from 2026-07-05. Give a --to on or after "
         "--from.\n",
     )
-
-
-def test_activities_same_day_range(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(connectapi=[RUN])
-
-    run_json(
-        ["activity", "list", "--from", "2026-07-05", "--to", "2026-07-05"],
-        client,
-        capsys,
-    )
-
-    assert client.calls == [search(startDate="2026-07-05", endDate="2026-07-05")]
 
 
 class History:
