@@ -1196,9 +1196,10 @@ Include the output of `garmin --version` when you report a bug.
 ## Stability
 
 From 1.0 on, command names and verbs, flags, exit codes, and the keys and value types
-of the JSON output change only in a new major version. `--raw` output and the wording
-of error messages can change in a minor version; errors stay one `garmin: …` line on
-stderr. The decision is in
+of the JSON output change only in a new major version. A new command, verb, flag or JSON
+key comes in a minor version (1.1, 1.2), so scripts must accept JSON keys they do not
+know. `--raw` output and the wording of error messages can change in a minor version;
+errors stay one `garmin: …` line on stderr. The decision is in
 [ADR 0002](docs/adr/0002-stability-policy.md).
 
 ## Use from an agent
