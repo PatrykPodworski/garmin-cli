@@ -1,7 +1,7 @@
 [project]
 name = "garmin-cli"
 version = "0.1.0"
-description = "Read Garmin Connect data from the terminal as JSON"
+description = "Read and change Garmin Connect data from the terminal as JSON"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
