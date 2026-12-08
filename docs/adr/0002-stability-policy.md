@@ -12,10 +12,17 @@ does not break. From 1.0 on, a change to any of these needs a new major version:
 - exit codes: 0 success, 1 Garmin, login, not-synced or unexpected error, 2 bad arguments
 - the keys of the JSON output and the types of their values
 
-These can change in a minor version:
+Additions are a minor version (1.1, 1.2):
+
+- a new command, verb or flag
+- a new key in the JSON output
+
+Scripts must accept JSON keys they do not know.
+
+These can also change in a minor version:
 
 - `--raw` output, because it is Garmin's own response and Garmin changes it without notice
 - the wording of error messages; the format stays one stderr line,
   `garmin: <What happened.> <What to do.>`
 
-Decided on #196.
+Decided on #196. Additions as minor versions decided on #223.
