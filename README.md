@@ -41,6 +41,7 @@ a command fails and tells you to run `garmin auth login` again.
 | `No MFA code entered` | Run `garmin auth login` in a terminal and type the code. |
 | `Garmin is rate-limiting logins` | Wait about an hour, then run `garmin auth login`. |
 | `GARMINTOKENS holds the token JSON itself` | Set `GARMINTOKENS` to a token folder path, or unset it, then run `garmin auth login`. |
+| `Logged in, but could not save the login` | Make the token folder writable, or point `GARMINTOKENS` at a folder you can write, then run `garmin auth login`. |
 
 ## Dates
 
