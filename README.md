@@ -209,17 +209,14 @@ garmin weight list --from 2026-07-01 --to 2026-07-05
     "id": 1752345678901,
     "date": "2026-07-05",
     "time": "07:35:00",
-    "weight_kg": 72.4,
-    "body_fat_pct": 19.2,
-    "muscle_mass_kg": 32.1,
-    "body_water_pct": 56.0
+    "weight_kg": 72.4
   }
 ]
 ```
 
 One record per weigh-in, with local time. `id` is the ID `weight delete` takes.
-A scale that does not measure body
-composition leaves those fields `null`. A range with no weigh-ins prints `[]`. Both
+Body composition from a smart scale (body fat, muscle mass, body water) is only in
+`--raw`. A range with no weigh-ins prints `[]`. Both
 `--from` and `--to` default to today, so a `--to` before `--from`, or a `--to` alone
 in the past, exits with status 2.
 

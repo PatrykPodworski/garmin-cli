@@ -37,7 +37,7 @@ garmin recovery view [DATE]            # training readiness, training status and
 garmin sleep view [DATE]               # the night that ended on the morning of DATE (default today)
 garmin sleep view --night-of DATE      # the night that started on the evening of DATE
 garmin sleep set DATE --start HH:MM --end HH:MM  # move that night's sleep window (local times)
-garmin weight list --from DATE --to DATE  # weigh-ins with their id and body composition (both default today)
+garmin weight list --from DATE --to DATE  # weigh-ins with their id (both default today); `--raw` adds body composition
 garmin weight create KG [--at "YYYY-MM-DD HH:MM"] [--unit lbs]  # log a weigh-in (default now, kg)
 garmin weight delete ID --date DATE [--dry-run]  # delete a weigh-in; id and date from `weight list`
 garmin bp list --from DATE --to DATE   # blood pressure readings with their id (both default today)
