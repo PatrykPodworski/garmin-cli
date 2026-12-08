@@ -1,19 +1,8 @@
-import json
 from datetime import date
 from typing import Any
 
 import pytest
-from conftest import FakeClient
-
-from garmin_cli.cli import main
-
-
-def run_health(
-    client: FakeClient, capsys: pytest.CaptureFixture[str], *argv: str
-) -> Any:
-    assert main(list(argv), connect=lambda: client) == 0
-    return json.loads(capsys.readouterr().out)
-
+from conftest import FakeClient, run, run_json
 
 WEIGH_INS = {
     "dailyWeightSummaries": [
@@ -45,8 +34,8 @@ WEIGH_INS = {
 def test_weight_records_per_weigh_in(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_weigh_ins=WEIGH_INS)
 
-    records = run_health(
-        client, capsys, "weight", "list", "--from", "2026-07-01", "--to", "2026-07-05"
+    records = run_json(
+        ["weight", "list", "--from", "2026-07-01", "--to", "2026-07-05"], client, capsys
     )
 
     assert client.calls == [("get_weigh_ins", ("2026-07-01", "2026-07-05"), {})]
@@ -70,7 +59,7 @@ def test_weight_records_per_weigh_in(capsys: pytest.CaptureFixture[str]) -> None
 def test_weight_empty_range(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_weigh_ins={"dailyWeightSummaries": []})
 
-    assert run_health(client, capsys, "weight", "list", "--from", "2026-07-01") == []
+    assert run_json(["weight", "list", "--from", "2026-07-01"], client, capsys) == []
     assert client.calls == [
         ("get_weigh_ins", ("2026-07-01", date.today().isoformat()), {})
     ]
@@ -91,7 +80,7 @@ def test_missing_lists_are_empty(
     response: dict[str, Any],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert run_health(FakeClient(**{method: response}), capsys, command, "list") == []
+    assert run_json([command, "list"], FakeClient(**{method: response}), capsys) == []
 
 
 BLOOD_PRESSURE = {
@@ -121,8 +110,8 @@ BLOOD_PRESSURE = {
 def test_bp_records_per_reading(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_blood_pressure=BLOOD_PRESSURE)
 
-    records = run_health(
-        client, capsys, "bp", "list", "--from", "2026-07-01", "--to", "2026-07-05"
+    records = run_json(
+        ["bp", "list", "--from", "2026-07-01", "--to", "2026-07-05"], client, capsys
     )
 
     assert client.calls == [("get_blood_pressure", ("2026-07-01", "2026-07-05"), {})]
@@ -152,7 +141,7 @@ def test_bp_records_per_reading(capsys: pytest.CaptureFixture[str]) -> None:
 def test_bp_empty_range(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_blood_pressure={"measurementSummaries": []})
 
-    assert run_health(client, capsys, "bp", "list") == []
+    assert run_json(["bp", "list"], client, capsys) == []
     today = date.today().isoformat()
     assert client.calls == [("get_blood_pressure", (today, today), {})]
 
@@ -169,7 +158,7 @@ def test_raw_prints_full_response(
 ) -> None:
     client = FakeClient(**{method: response})
 
-    assert run_health(client, capsys, command, "list", "--raw") == response
+    assert run_json([command, "list", "--raw"], client, capsys) == response
 
 
 @pytest.mark.parametrize("command", ["weight", "bp"])
@@ -192,14 +181,8 @@ def test_range_to_before_from_exits_2(
     end: str,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    def connect() -> FakeClient:
-        raise AssertionError("connected")
-
-    with pytest.raises(SystemExit) as exit:
-        main([command, "list", *argv], connect=connect)
-
-    assert exit.value.code == 2
-    assert capsys.readouterr() == (
+    assert run([command, "list", *argv], None, capsys) == (
+        2,
         "",
         f"garmin: --to {end} is before --from {start}. Give a --to on or after "
         "--from.\n",

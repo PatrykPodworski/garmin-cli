@@ -1,7 +1,7 @@
 from typing import Any
 
 import pytest
-from conftest import FakeClient, run_json
+from conftest import FakeClient, run, run_json
 
 from garmin_cli.cli import main
 
@@ -336,25 +336,19 @@ def test_recovery_raw_skips_not_synced_check(
 
 
 def test_recovery_without_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["recovery"])
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == (
-        "garmin: No command given. Run 'garmin recovery <command>', one of: view.\n"
+    assert run(["recovery"], None, capsys) == (
+        2,
+        "",
+        "garmin: No command given. Run 'garmin recovery <command>', one of: view.\n",
     )
 
 
 def test_recovery_unexpected_argument_names_view(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["recovery", "view", DAY, "extra"])
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.out == ""
-    assert out.err == (
+    assert run(["recovery", "view", DAY, "extra"], None, capsys) == (
+        2,
+        "",
         "garmin: Unexpected argument 'extra' for 'garmin recovery view'. "
-        "Run 'garmin recovery view --help' for all options.\n"
+        "Run 'garmin recovery view --help' for all options.\n",
     )

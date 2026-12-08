@@ -3,9 +3,8 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run_json
 from garminconnect import GarminConnectConnectionError
-from test_health import run_health
 
 from garmin_cli import weight_create
 from garmin_cli.cli import main
@@ -38,7 +37,7 @@ def test_weight_create_logs_weigh_in(
     monkeypatch.setattr(weight_create, "datetime", FrozenDatetime)
     client = FakeClient(add_weigh_in=CREATED)
 
-    assert run_health(client, capsys, "weight", "create", *argv) == CREATED
+    assert run_json(["weight", "create", *argv], client, capsys) == CREATED
     assert client.calls == [("add_weigh_in", call, {})]
 
 
@@ -64,7 +63,7 @@ def test_weight_create_no_body_prints_logged_values(
     monkeypatch.setattr(weight_create, "datetime", FrozenDatetime)
     client = FakeClient(add_weigh_in=None)
 
-    assert run_health(client, capsys, "weight", "create", *argv) == logged
+    assert run_json(["weight", "create", *argv], client, capsys) == logged
 
 
 @pytest.mark.parametrize(

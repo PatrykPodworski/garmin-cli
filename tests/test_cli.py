@@ -24,11 +24,8 @@ from garmin_cli.errors import GarminCliError
 
 
 def test_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["--help"])
+    help = help_output(["--help"], capsys)
 
-    assert exit.value.code == 0
-    help = capsys.readouterr().out
     assert "usage: garmin" in help
     assert (
         "{auth,weight,bp,sleep,activity,stats,recovery,workout,exercise,course,"
@@ -47,13 +44,9 @@ def command_paths() -> list[list[str]]:
 
 
 def help_output(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
-    try:
-        code = main(argv)
-    except SystemExit as exit:
-        code = int(exit.code or 0)
-    out = capsys.readouterr()
-    assert (code, out.err) == (0, "")
-    return out.out
+    code, out, err = run(argv, None, capsys)
+    assert (code, err) == (0, "")
+    return out
 
 
 def test_help_command_prints_the_overview(capsys: pytest.CaptureFixture[str]) -> None:
@@ -113,31 +106,21 @@ def test_every_command_help_has_a_description_and_an_example_that_parses(
 def test_help_command_unknown_command_exits_2(
     words: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["help", *words])
-
-    out = capsys.readouterr()
-    assert (exit.value.code, out.out, out.err) == (2, "", f"garmin: {message}\n")
+    assert run(["help", *words], None, capsys) == (2, "", f"garmin: {message}\n")
 
 
 def test_version_prints_the_installed_version(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["--version"])
+    version = importlib.metadata.version("garmin-cli")
 
-    assert exit.value.code == 0
-    out = capsys.readouterr()
-    assert out.out == f"garmin {importlib.metadata.version('garmin-cli')}\n"
-    assert out.err == ""
+    assert run(["--version"], None, capsys) == (0, f"garmin {version}\n", "")
 
 
 def test_subcommand_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["sleep", "view", "--help"])
-
-    assert exit.value.code == 0
-    assert capsys.readouterr().out.startswith("usage: garmin sleep view")
+    assert help_output(["sleep", "view", "--help"], capsys).startswith(
+        "usage: garmin sleep view"
+    )
 
 
 COMMANDS = (
@@ -439,10 +422,8 @@ def test_escapes_text_the_stdout_cannot_encode(
 def test_raw_help_on_every_data_command(
     command: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit):
-        main([*command, "--help"])
+    help_text = " ".join(help_output([*command, "--help"], capsys).split())
 
-    help_text = " ".join(capsys.readouterr().out.split())
     assert "--raw print the full Garmin response" in help_text
 
 
@@ -767,10 +748,8 @@ def test_garmintokens_with_question_mark_hidden(
 
 
 def test_debug_help(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["--help"])
+    help_text = " ".join(help_output(["--help"], capsys).split())
 
-    help_text = " ".join(capsys.readouterr().out.split())
     assert "--debug show the full traceback for unexpected errors" in help_text
 
 
@@ -971,14 +950,10 @@ def test_list_option_before_a_write_verb_exits_2(
     client = FakeClient()
     noun, *rest = command
 
-    with pytest.raises(SystemExit) as exit:
-        main([noun, *option, *rest], connect=lambda: client)
-
-    assert exit.value.code == 2
-    out = capsys.readouterr()
-    assert out.err == (
+    assert run([noun, *option, *rest], client, capsys) == (
+        2,
+        "",
         f"garmin: Option '{option[0]}' belongs to 'garmin {noun} list'. "
-        "Move it after 'list'.\n"
+        "Move it after 'list'.\n",
     )
-    assert out.out == ""
     assert client.calls == []

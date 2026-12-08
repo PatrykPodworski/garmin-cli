@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient, fail_after
+from conftest import FakeClient, fail_after, run
 from garminconnect import GarminConnectConnectionError
 from test_sleep import NIGHT, run_sleep
 
@@ -246,11 +246,11 @@ def test_sleep_set_rejects_bad_arguments_before_any_call(
 ) -> None:
     client = sleep_client()
 
-    with pytest.raises(SystemExit) as exit:
-        run_sleep(client, "set", "2026-07-05", *argv)
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == f"garmin: {message}\n"
+    assert run(["sleep", "set", "2026-07-05", *argv], client, capsys) == (
+        2,
+        "",
+        f"garmin: {message}\n",
+    )
     assert client.calls == []
 
 
@@ -314,9 +314,8 @@ def test_sleep_set_garmin_error_on_put(capsys: pytest.CaptureFixture[str]) -> No
 
 
 def test_sleep_set_help(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["sleep", "set", "--help"])
+    code, help, _err = run(["sleep", "set", "--help"], None, capsys)
 
-    help = capsys.readouterr().out
+    assert code == 0
     assert help.startswith("usage: garmin sleep set")
     assert "--start HH:MM" in help

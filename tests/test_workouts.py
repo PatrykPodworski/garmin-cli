@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import pytest
-from conftest import FakeClient, run_json
+from conftest import FakeClient, run, run_json
 from garminconnect import GarminConnectNotFoundError
 
 from garmin_cli.cli import main
@@ -237,24 +237,20 @@ def test_workout_unknown_id(capsys: pytest.CaptureFixture[str]) -> None:
 def test_workout_invalid_id(value: str, capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_workout_by_id=DETAIL)
 
-    with pytest.raises(SystemExit) as exit:
-        main(["workout", "view", value], connect=lambda: client)
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == (
+    assert run(["workout", "view", value], client, capsys) == (
+        2,
+        "",
         f"garmin: Invalid workout ID '{value}'. Run 'garmin workout list' to list "
-        "IDs.\n"
+        "IDs.\n",
     )
 
 
 def test_workout_missing_id(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        main(["workout", "view"])
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == (
+    assert run(["workout", "view"], None, capsys) == (
+        2,
+        "",
         "garmin: Missing workout ID. Run 'garmin workout list' to list IDs, "
-        "then 'garmin workout view <id>'.\n"
+        "then 'garmin workout view <id>'.\n",
     )
 
 
@@ -379,16 +375,13 @@ def test_workout_calendar_to_before_from_exits_2(
 ) -> None:
     client = FakeClient(get_scheduled_workouts={})
 
-    with pytest.raises(SystemExit) as exit:
-        main(
-            ["workout", "calendar", "--from", "2026-12-01", "--to", "2026-11-30"],
-            connect=lambda: client,
-        )
+    argv = ["workout", "calendar", "--from", "2026-12-01", "--to", "2026-11-30"]
 
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == (
+    assert run(argv, client, capsys) == (
+        2,
+        "",
         "garmin: --to 2026-11-30 is before --from 2026-12-01. Give a --to on or "
-        "after --from.\n"
+        "after --from.\n",
     )
     assert client.calls == []
 
@@ -435,12 +428,10 @@ def test_workout_calendar_bad_date_exits_2(
 ) -> None:
     client = FakeClient(get_scheduled_workouts={})
 
-    with pytest.raises(SystemExit) as exit:
-        main(["workout", "calendar", flag, "2026-02-30"], connect=lambda: client)
-
-    assert exit.value.code == 2
-    assert capsys.readouterr().err == (
+    assert run(["workout", "calendar", flag, "2026-02-30"], client, capsys) == (
+        2,
+        "",
         "garmin: Invalid date '2026-02-30'. Use today, yesterday, tomorrow or "
-        "YYYY-MM-DD.\n"
+        "YYYY-MM-DD.\n",
     )
     assert client.calls == []

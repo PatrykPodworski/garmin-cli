@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeClient
+from conftest import FakeClient, run
 
 from garmin_cli.cli import main
 
@@ -96,16 +96,12 @@ def test_sleep_night_of_queries_the_wake_up_date(
 
 
 def test_sleep_rejects_date_with_night_of(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit:
-        run_sleep(
-            FakeClient(get_sleep_data=NIGHT),
-            "view",
-            "2026-07-05",
-            "--night-of",
-            "2026-07-04",
-        )
+    client = FakeClient(get_sleep_data=NIGHT)
+    argv = ["sleep", "view", "2026-07-05", "--night-of", "2026-07-04"]
 
-    assert exit.value.code == 2
+    code, out, _err = run(argv, client, capsys)
+
+    assert (code, out, client.calls) == (2, "", [])
 
 
 def test_sleep_not_synced_exits_nonzero(capsys: pytest.CaptureFixture[str]) -> None:
@@ -147,9 +143,8 @@ def test_sleep_raw_prints_the_full_response(
 
 
 def test_sleep_help_documents_both_dates(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["sleep", "view", "--help"])
+    code, help, _err = run(["sleep", "view", "--help"], None, capsys)
 
-    help = capsys.readouterr().out
+    assert code == 0
     assert "wake-up" in help
     assert "--night-of" in help

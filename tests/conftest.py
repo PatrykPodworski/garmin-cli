@@ -35,11 +35,22 @@ class FakeClient:
         return method
 
 
+def never_connect() -> Any:
+    raise AssertionError("connect was called")
+
+
+def connect_to(client: Any) -> Callable[[], Any]:
+    """Logs in to `client`; with `None`, a login fails the test."""
+    return never_connect if client is None else lambda: client
+
+
 def run(
     argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]
 ) -> tuple[int, str, str]:
+    """`(exit code, stdout, stderr)` of `garmin <argv>`, also when it exits through
+    `SystemExit`. With `client` `None`, the command must not log in."""
     try:
-        code = main(argv, connect=lambda: client)
+        code = main(argv, connect=connect_to(client))
     except SystemExit as exit:
         code = int(exit.code or 0)
     out = capsys.readouterr()
@@ -47,7 +58,7 @@ def run(
 
 
 def run_json(argv: list[str], client: Any, capsys: pytest.CaptureFixture[str]) -> Any:
-    assert main(argv, connect=lambda: client) == 0
+    assert main(argv, connect=connect_to(client)) == 0
     return json.loads(capsys.readouterr().out)
 
 
