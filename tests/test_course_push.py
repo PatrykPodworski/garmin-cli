@@ -75,6 +75,27 @@ def test_course_push_answer_without_message_id_leaves_it_out(
     assert "message_id" not in json.loads(out)
 
 
+@pytest.mark.parametrize(
+    "course", [{"courseId": 111}, {"courseId": 111, "courseName": None}]
+)
+def test_course_push_course_without_name_shows_its_id(
+    capsys: pytest.CaptureFixture[str], course: dict[str, Any]
+) -> None:
+    code, out, err = run(SEND, send_client(get_course=course), capsys)
+
+    assert code == 0
+    assert err == (
+        'garmin: Queued course 111 for device "Test Watch" (ID 3333). '
+        "The watch gets it on its next sync.\n"
+    )
+    assert json.loads(out) == {
+        "course_id": 111,
+        "device_id": 3333,
+        "device": "Test Watch",
+        "message_id": 888,
+    }
+
+
 def test_course_push_device_without_display_name_uses_the_model(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

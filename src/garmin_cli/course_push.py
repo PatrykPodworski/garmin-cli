@@ -33,9 +33,12 @@ def push_course(args: argparse.Namespace, connect: Connect) -> Any:
         ],
         api=True,
     )
+    what = (
+        f'course "{name}" (ID {args.id})' if name is not None else f"course {args.id}"
+    )
     note(
-        f'Queued course "{name}" (ID {args.id}) for device "{device}" '
-        f"(ID {args.device}). The watch gets it on its next sync."
+        f'Queued {what} for device "{device}" (ID {args.device}). '
+        "The watch gets it on its next sync."
     )
     if args.raw:
         return answer
