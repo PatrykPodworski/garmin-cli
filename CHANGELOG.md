@@ -12,6 +12,11 @@ The release steps are in [README.md](README.md#release).
 - `garmin workout calendar --raw` has the same help text as every other `--raw`:
   `print the full Garmin response`.
 
+### Fixed
+
+- `garmin course push`: a course without a name shows its ID in the confirmation
+  line, not `"None"`.
+
 ## [1.0.0] - 2026-12-08
 
 The first release.
