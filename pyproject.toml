@@ -1,6 +1,6 @@
 [project]
 name = "garmin-cli"
-version = "1.0.0"
+version = "1.0.1"
 description = "Read and change Garmin Connect data from the terminal as JSON"
 readme = "README.md"
 license = "MIT"
