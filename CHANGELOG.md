@@ -16,6 +16,11 @@ The release steps are in [README.md](README.md#release).
 
 - `garmin course push`: a course without a name shows its ID in the confirmation
   line, not `"None"`.
+- `garmin workout edit` prints `"estimated_duration_min": 0.0` when Garmin stores 0
+  and the workout was sent without an estimate; it used to leave the key out.
+  `garmin workout create` does the same for a workout file with
+  `"estimatedDurationInSecs": null`.
+  `garmin workout view` and `garmin workout list` print a stored 0 as `0.0` too.
 
 ## [1.0.0] - 2026-12-08
 

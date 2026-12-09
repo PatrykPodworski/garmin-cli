@@ -7,11 +7,18 @@ from garmin_cli.errors import GarminCliError
 from garmin_cli.output import note
 from garmin_cli.steps import RUNNING, parse_steps
 from garmin_cli.workout_create import check_strength, read_file
-from garmin_cli.workouts import add_workout_id, describe, fetch_workout, workout_name
+from garmin_cli.workouts import (
+    DURATION,
+    add_workout_id,
+    describe,
+    fetch_workout,
+    with_sent_estimate,
+    workout_name,
+)
 
 # Garmin's estimates for the old steps; new steps bring their own duration estimate
 # when `parse_steps` can compute one.
-ESTIMATES = ("estimatedDurationInSecs", "estimatedDistanceInMeters")
+ESTIMATES = (DURATION, "estimatedDistanceInMeters")
 
 
 def sport_of(workout: dict[str, Any]) -> Any:
@@ -78,12 +85,7 @@ def update(
 ) -> Any:
     client.update_workout(args.id, workout)
     note(f'Updated workout "{workout["workoutName"]}" (ID {args.id}).')
-    stored = fetch_workout(client, args.id)
-    # Garmin can answer 0 for a strength workout (#125); show the estimate sent.
-    if not stored.get("estimatedDurationInSecs"):
-        sent = workout.get("estimatedDurationInSecs")
-        stored = {**stored, "estimatedDurationInSecs": sent}
-    return describe(stored)
+    return describe(with_sent_estimate(fetch_workout(client, args.id), workout))
 
 
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

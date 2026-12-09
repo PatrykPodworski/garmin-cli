@@ -289,6 +289,26 @@ def test_workout_edit_invalid_options_exit_2_without_calls(
     assert client.calls == []
 
 
+# A workout sent without a duration estimate, or with `null`, shows Garmin's 0 (#247).
+@pytest.mark.parametrize(
+    "sent", [WORKOUT, {**WORKOUT, "estimatedDurationInSecs": None}]
+)
+def test_workout_edit_without_sent_estimate_prints_the_stored_0(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, sent: Any
+) -> None:
+    client = edit_client({**DETAIL, "estimatedDurationInSecs": 0})
+    path = write(tmp_path, json.dumps(sent))
+
+    code, out, err = run(["workout", "edit", "501", "--file", path], client, capsys)
+
+    assert (code, json.loads(out), err) == (
+        0,
+        {**SHOWN, "estimated_duration_min": 0.0},
+        UPDATED_LINE,
+    )
+    assert '"estimated_duration_min": 0.0,' in out
+
+
 def test_workout_edit_strength_rebuilds_the_workout_from_the_short_format(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:

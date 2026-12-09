@@ -656,7 +656,8 @@ blocks of sets with exercise and rest steps, and a cool-down.
 - garmin-cli sends an estimated duration with the workout: `time_s` as given, 3
   seconds per rep, each block times its `sets`, and nothing for a step that ends on
   the lap button. The example above is 722 seconds. When Garmin answers 0, the
-  `estimated_duration_min` that `workout create` prints is this estimate.
+  `estimated_duration_min` that `workout create` and `workout edit` print is this
+  estimate. A workout sent without an estimate shows Garmin's value, `0.0`.
 
 garmin-cli checks the whole file before it logs in: an unknown key, an unknown
 exercise or a bad number exits with status 2 and names the step, for example

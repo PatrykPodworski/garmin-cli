@@ -121,6 +121,25 @@ def test_workout_create_without_duration_prints_null(
     assert (code, json.loads(out)) == (0, {**SHOWN, "estimated_duration_min": None})
 
 
+# A workout sent without a duration estimate, or with `null`, shows Garmin's 0 (#247).
+@pytest.mark.parametrize(
+    "sent", [WORKOUT, {**WORKOUT, "estimatedDurationInSecs": None}]
+)
+def test_workout_create_without_sent_estimate_prints_the_stored_0(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, sent: Any
+) -> None:
+    client = add_client({**CREATED, "estimatedDurationInSecs": 0})
+
+    code, out, _ = run(
+        ["workout", "create", "--file", write(tmp_path, json.dumps(sent))],
+        client,
+        capsys,
+    )
+
+    assert (code, json.loads(out)) == (0, {**SHOWN, "estimated_duration_min": 0.0})
+    assert '"estimated_duration_min": 0.0,' in out
+
+
 def test_workout_create_invalid_schedule_exits_2(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
