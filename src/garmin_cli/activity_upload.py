@@ -1,15 +1,14 @@
 import argparse
 import sys
 import time
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any
 from xml.etree import ElementTree
 
 from garminconnect import GarminConnectConnectionError
 
 from garmin_cli.activities import activity_record
-from garmin_cli.arguments import local_name, source_of
+from garmin_cli.arguments import fail, local_name, source_of
 from garmin_cli.client import Connect
 from garmin_cli.errors import GarminCliError
 from garmin_cli.output import note
@@ -33,8 +32,6 @@ def file_format(data: bytes) -> str | None:
 
 def read_activity_file(args: argparse.Namespace) -> tuple[bytes, str]:
     """The file's bytes and its format, `fit`, `gpx` or `tcx`."""
-    # `args.parser` is untyped; the annotation tells mypy `fail` exits.
-    fail: Callable[[str], NoReturn] = args.parser.fail
     source = source_of(args)
     try:
         data = (
@@ -44,12 +41,13 @@ def read_activity_file(args: argparse.Namespace) -> tuple[bytes, str]:
         )
     except OSError as error:
         fail(
+            args,
             f"Cannot read {source} ({error.strerror}). Pass a FIT, GPX or TCX file, "
-            "or '-' for stdin."
+            "or '-' for stdin.",
         )
     kind = file_format(data)
     if kind is None:
-        fail(f"{source} is not a FIT, GPX or TCX file.")
+        fail(args, f"{source} is not a FIT, GPX or TCX file.")
     return data, kind
 
 

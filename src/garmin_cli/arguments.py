@@ -1,5 +1,13 @@
 import argparse
 from collections.abc import Callable
+from typing import NoReturn
+
+
+def fail(args: argparse.Namespace, message: str) -> NoReturn:
+    """Exits 2 with `garmin: <message>` on stderr, as an argument error of the
+    parsed command."""
+    parser: argparse.ArgumentParser = args.parser
+    parser.exit(2, f"garmin: {message}\n")
 
 
 def positive_int(value: str) -> int:

@@ -52,6 +52,7 @@ from garmin_cli import (
     workout_unschedule,
     workouts,
 )
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect
 from garmin_cli.errors import ISSUES, GarminCliError, client_error
 from garmin_cli.output import NO_STDOUT
@@ -101,10 +102,8 @@ class CliParser(argparse.ArgumentParser):
 
     @property
     def listed(self) -> list[str]:
-        """The commands `--help` lists: those registered with a `help`."""
-        if not self.subparsers:
-            return []
-        return [action.dest for action in self.subparsers._get_subactions()]
+        """The commands `--help` lists."""
+        return list(self.commands)
 
     def fail(self, message: str) -> NoReturn:
         self.exit(2, f"garmin: {message}\n")
@@ -126,8 +125,8 @@ class CliParser(argparse.ArgumentParser):
             return self.unknown_command(choice[1], self.run_command())
         if detail.startswith(REQUIRED):
             name = detail.removeprefix(REQUIRED)
-            # argparse names the command argument by its metavar.
-            if self.subparsers and name == self.subparsers.metavar:
+            # argparse names the command argument by its dest.
+            if self.subparsers and name == self.subparsers.dest:
                 if "help" in self.commands:
                     return f"No command given. {SEE_ALL}"
                 return f"No command given. {self.run_command()}"
@@ -282,8 +281,9 @@ def show_help(args: argparse.Namespace, _connect: Connect) -> Any:
     for word in args.words:
         noun = parser.prog.removeprefix("garmin ")
         if not parser.commands:
-            args.parser.fail(
-                f"'{parser.prog}' has no command '{word}'. Run 'garmin help {noun}'."
+            fail(
+                args,
+                f"'{parser.prog}' has no command '{word}'. Run 'garmin help {noun}'.",
             )
         if word not in parser.commands:
             fallback = (
@@ -291,7 +291,7 @@ def show_help(args: argparse.Namespace, _connect: Connect) -> Any:
                 if parser is args.root
                 else f"Run 'garmin help {noun}' to see its commands."
             )
-            args.parser.fail(parser.unknown_command(word, fallback))
+            fail(args, parser.unknown_command(word, fallback))
         parser = cast(CliParser, parser.commands[word])
     print(parser.format_help(), end="")
     return NO_STDOUT
@@ -386,14 +386,6 @@ def build_parser() -> CliParser:
     )
     help_parser.add_argument("words", nargs="*", metavar="COMMAND")
     help_parser.set_defaults(run=show_help, root=parser)
-    # `CliParser.explain` names a missing command by the metavar, which by
-    # default lists every choice.
-    for noun in (parser, *parser.commands.values()):
-        group_parser = cast(CliParser, noun)
-        if not group_parser.commands:
-            continue
-        choices = cast(argparse.Action, group_parser.subparsers)
-        choices.metavar = f"{{{','.join(group_parser.listed)}}}"
     return parser
 
 

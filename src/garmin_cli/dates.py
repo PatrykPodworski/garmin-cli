@@ -1,9 +1,9 @@
 import argparse
 import os
-from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
-from typing import NoReturn
+
+from garmin_cli.arguments import fail
 
 LOCALTIME = Path("/etc/localtime")
 # The words every date argument takes, as its help text shows them.
@@ -104,12 +104,13 @@ def add_date_argument(parser: argparse._ActionsContainer) -> None:
     )
 
 
-def check_range(
-    start: date | None, end: date | None, fail: Callable[[str], NoReturn]
-) -> None:
-    """Exits 2 through `fail` when both bounds are set and `end` is before `start`."""
+def check_range(args: argparse.Namespace, start: date | None, end: date | None) -> None:
+    """Exits 2 when both bounds are set and `end` is before `start`."""
     if start and end and end < start:
-        fail(f"--to {end} is before --from {start}. Give a --to on or after --from.")
+        fail(
+            args,
+            f"--to {end} is before --from {start}. Give a --to on or after --from.",
+        )
 
 
 def add_range_arguments(parser: argparse.ArgumentParser, default: date | None) -> None:

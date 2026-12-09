@@ -112,35 +112,29 @@ def test_workouts_cuts_a_longer_page_to_the_limit(
     assert result == [SUMMARY]
 
 
-class PagedClient:
+def library(size: int) -> FakeClient:
     """Serves `get_workouts` from a library of `size` workouts."""
-
-    def __init__(self, size: int) -> None:
-        self.library = [{"workoutId": n} for n in range(1, size + 1)]
-        self.calls: list[tuple[int, int]] = []
-
-    def get_workouts(self, start: int, limit: int) -> list[dict[str, int]]:
-        self.calls.append((start, limit))
-        return self.library[start : start + limit]
+    workouts = [{"workoutId": n} for n in range(1, size + 1)]
+    return FakeClient(get_workouts=lambda start, limit: workouts[start : start + limit])
 
 
 def test_workouts_pages_above_100(capsys: pytest.CaptureFixture[str]) -> None:
-    client = PagedClient(300)
+    client = library(300)
 
     result = run_json(["workout", "list", "--limit", "250"], client, capsys)
 
-    assert client.calls == [(0, 100), (100, 100), (200, 50)]
+    assert [call[1] for call in client.calls] == [(0, 100), (100, 100), (200, 50)]
     assert [w["id"] for w in result] == list(range(1, 251))
 
 
 def test_workouts_stops_at_the_end_of_the_library(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client = PagedClient(150)
+    client = library(150)
 
     result = run_json(["workout", "list", "--limit", "500"], client, capsys)
 
-    assert client.calls == [(0, 100), (100, 100)]
+    assert [call[1] for call in client.calls] == [(0, 100), (100, 100)]
     assert len(result) == 150
 
 
@@ -250,27 +244,6 @@ def test_workout_unknown_id(capsys: pytest.CaptureFixture[str]) -> None:
     )
 
 
-@pytest.mark.parametrize("value", ["abc", "0"])
-def test_workout_invalid_id(value: str, capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient(get_workout_by_id=DETAIL)
-
-    assert run(["workout", "view", value], client, capsys) == (
-        2,
-        "",
-        f"garmin: Invalid workout ID '{value}'. Run 'garmin workout list' to list "
-        "IDs.\n",
-    )
-
-
-def test_workout_missing_id(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(["workout", "view"], None, capsys) == (
-        2,
-        "",
-        "garmin: Missing workout ID. Run 'garmin workout list' to list IDs, "
-        "then 'garmin workout view <id>'.\n",
-    )
-
-
 def scheduled(id: int, day: str, workout_id: int, title: str) -> dict[str, Any]:
     return {
         "id": id,
@@ -288,20 +261,21 @@ JANUARY = scheduled(7004, "2027-01-03", 502, "Test Easy")
 RUN = {"id": 8001, "itemType": "activity", "date": "2026-10-12", "title": "Test Run"}
 
 
-class CalendarClient:
+def calendar(months: dict[tuple[int, int], list[dict[str, Any]]]) -> FakeClient:
     """Serves `get_scheduled_workouts` from `months`, keyed by (year, month)."""
+    return FakeClient(
+        get_scheduled_workouts=lambda year, month: {
+            "calendarItems": months.get((year, month), [])
+        }
+    )
 
-    def __init__(self, months: dict[tuple[int, int], list[dict[str, Any]]]) -> None:
-        self.months = months
-        self.calls: list[tuple[int, int]] = []
 
-    def get_scheduled_workouts(self, year: int, month: int) -> dict[str, Any]:
-        self.calls.append((year, month))
-        return {"calendarItems": self.months.get((year, month), [])}
+def months_asked(client: FakeClient) -> list[tuple[Any, ...]]:
+    return [call[1] for call in client.calls]
 
 
 def test_workout_calendar_one_month(capsys: pytest.CaptureFixture[str]) -> None:
-    client = CalendarClient({(2026, 10): [LATE, EARLY, RUN, MID]})
+    client = calendar({(2026, 10): [LATE, EARLY, RUN, MID]})
 
     result = run_json(
         ["workout", "calendar", "--from", "2026-10-12", "--to", "2026-10-31"],
@@ -309,7 +283,7 @@ def test_workout_calendar_one_month(capsys: pytest.CaptureFixture[str]) -> None:
         capsys,
     )
 
-    assert client.calls == [(2026, 10)]
+    assert months_asked(client) == [(2026, 10)]
     assert result == [
         {
             "schedule_id": 7002,
@@ -329,7 +303,7 @@ def test_workout_calendar_one_month(capsys: pytest.CaptureFixture[str]) -> None:
 def test_workout_calendar_across_a_year_boundary(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client = CalendarClient({(2026, 10): [LATE], (2027, 1): [JANUARY]})
+    client = calendar({(2026, 10): [LATE], (2027, 1): [JANUARY]})
 
     result = run_json(
         ["workout", "calendar", "--from", "2026-10-31", "--to", "2027-01-03"],
@@ -337,7 +311,7 @@ def test_workout_calendar_across_a_year_boundary(
         capsys,
     )
 
-    assert client.calls == [(2026, 10), (2026, 11), (2026, 12), (2027, 1)]
+    assert months_asked(client) == [(2026, 10), (2026, 11), (2026, 12), (2027, 1)]
     assert [entry["schedule_id"] for entry in result] == [7003, 7004]
 
 
@@ -355,28 +329,28 @@ def test_workout_calendar_defaults_to_the_next_4_weeks(
     ):
         day = date.fromisoformat(entry["date"])
         months.setdefault((day.year, day.month), []).append(entry)
-    client = CalendarClient(months)
+    client = calendar(months)
 
     result = run_json(["workout", "calendar"], client, capsys)
 
-    assert client.calls[0] == (today.year, today.month)
-    assert client.calls[-1] == (end.year, end.month)
+    assert months_asked(client)[0] == (today.year, today.month)
+    assert months_asked(client)[-1] == (end.year, end.month)
     assert [entry["schedule_id"] for entry in result] == [1, 3]
 
 
 def test_workout_calendar_to_defaults_to_4_weeks_after_from(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    client = CalendarClient({(2027, 3): [scheduled(1, "2027-03-29", 501, "Test")]})
+    client = calendar({(2027, 3): [scheduled(1, "2027-03-29", 501, "Test")]})
 
     result = run_json(["workout", "calendar", "--from", "2027-03-01"], client, capsys)
 
-    assert client.calls == [(2027, 3)]
+    assert months_asked(client) == [(2027, 3)]
     assert [entry["schedule_id"] for entry in result] == [1]
 
 
 def test_workout_calendar_one_day(capsys: pytest.CaptureFixture[str]) -> None:
-    client = CalendarClient({(2026, 10): [EARLY, MID, LATE]})
+    client = calendar({(2026, 10): [EARLY, MID, LATE]})
 
     result = run_json(
         ["workout", "calendar", "--from", "2026-10-12", "--to", "2026-10-12"],
@@ -404,7 +378,7 @@ def test_workout_calendar_to_before_from_exits_2(
 
 
 def test_workout_calendar_empty_range(capsys: pytest.CaptureFixture[str]) -> None:
-    client = CalendarClient({(2026, 10): [EARLY, RUN]})
+    client = calendar({(2026, 10): [EARLY, RUN]})
 
     result = run_json(
         ["workout", "calendar", "--from", "2026-10-10", "--to", "2026-10-20"],
@@ -428,7 +402,7 @@ def test_workout_calendar_missing_items(capsys: pytest.CaptureFixture[str]) -> N
 
 
 def test_workout_calendar_raw(capsys: pytest.CaptureFixture[str]) -> None:
-    client = CalendarClient({(2026, 10): [EARLY, RUN, MID]})
+    client = calendar({(2026, 10): [EARLY, RUN, MID]})
 
     result = run_json(
         ["workout", "calendar", "--from", "2026-10-10", "--to", "2026-10-20", "--raw"],

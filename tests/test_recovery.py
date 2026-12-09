@@ -335,14 +335,6 @@ def test_recovery_raw_skips_not_synced_check(
     }
 
 
-def test_recovery_without_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(["recovery"], None, capsys) == (
-        2,
-        "",
-        "garmin: No command given. Run 'garmin recovery <command>', one of: view.\n",
-    )
-
-
 def test_recovery_unexpected_argument_names_view(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

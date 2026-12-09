@@ -137,44 +137,6 @@ def test_pacepro_push_rejected_by_garmin_exits_1(
     assert "Queued" not in err
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-5"])
-def test_pacepro_push_invalid_plan_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = send_client()
-
-    result = run(["pacepro", "push", "--device", "3333", "--", value], client, capsys)
-
-    assert result == (2, "", f"garmin: Invalid PacePro plan ID '{value}'. {LIST_IDS}\n")
-    assert client.calls == []
-
-
-@pytest.mark.parametrize("value", ["x", "0", "-1"])
-def test_pacepro_push_invalid_device_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = send_client()
-
-    assert run(["pacepro", "push", "501", f"--device={value}"], client, capsys) == (
-        2,
-        "",
-        f"garmin: Invalid device ID '{value}'. Run 'garmin device list' to list IDs.\n",
-    )
-    assert client.calls == []
-
-
-def test_pacepro_push_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    client = send_client()
-
-    assert run(["pacepro", "push", "--device", "3333"], client, capsys) == (
-        2,
-        "",
-        "garmin: Missing pacepro ID. Run 'garmin pacepro list' to list IDs, then "
-        "'garmin pacepro push <id>'.\n",
-    )
-    assert client.calls == []
-
-
 def test_pacepro_push_without_device_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

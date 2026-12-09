@@ -110,7 +110,7 @@ def workout(args: argparse.Namespace, connect: Connect) -> Any:
 def calendar(args: argparse.Namespace, connect: Connect) -> Any:
     start = args.start
     end = args.end or start + timedelta(weeks=4)
-    check_range(start, end, args.parser.fail)
+    check_range(args, start, end)
     client = connect()
     first = start.year * 12 + start.month - 1
     last = end.year * 12 + end.month - 1

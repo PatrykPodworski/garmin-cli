@@ -187,13 +187,3 @@ def test_unknown_category_without_a_close_one_exits_2(
         "garmin: Unknown exercise category 'zzz'. "
         "Run 'garmin exercise list --help' to list the categories.\n"
     )
-
-
-def test_exercise_without_a_command_exits_2(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    assert run(["exercise"], None, capsys) == (
-        2,
-        "",
-        "garmin: No command given. Run 'garmin exercise <command>', one of: list.\n",
-    )

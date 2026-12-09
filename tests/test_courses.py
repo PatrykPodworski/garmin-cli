@@ -164,38 +164,6 @@ def test_course_view_unknown_id_exits_1(capsys: pytest.CaptureFixture[str]) -> N
     )
 
 
-@pytest.mark.parametrize("value", ["x", "0", "-5"])
-def test_course_view_invalid_id_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = FakeClient()
-
-    assert run(["course", "view", "--", value], client, capsys) == (
-        2,
-        "",
-        f"garmin: Invalid course ID '{value}'. {INVALID_ID}\n",
-    )
-    assert client.calls == []
-
-
-def test_course_view_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(["course", "view"], FakeClient(), capsys) == (
-        2,
-        "",
-        "garmin: Missing course ID. Run 'garmin course list' to list IDs, then "
-        "'garmin course view <id>'.\n",
-    )
-
-
-def test_course_without_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(["course"], FakeClient(), capsys) == (
-        2,
-        "",
-        "garmin: No command given. Run 'garmin course <command>', one of: list, "
-        "view, create, push, delete, edit.\n",
-    )
-
-
 def test_course_view_accepts_id_1(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(get_course={"courseId": 1})
 

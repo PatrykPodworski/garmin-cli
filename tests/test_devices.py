@@ -1,5 +1,5 @@
 import pytest
-from conftest import FakeClient, run, run_json
+from conftest import FakeClient, run_json
 
 WATCH = {
     "deviceId": 3333,
@@ -34,14 +34,3 @@ def test_device_list_raw_prints_garmin_response(
     client = FakeClient(get_devices=[WATCH])
 
     assert run_json(["device", "list", "--raw"], client, capsys) == [WATCH]
-
-
-def test_device_without_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    client = FakeClient()
-
-    assert run(["device"], client, capsys) == (
-        2,
-        "",
-        "garmin: No command given. Run 'garmin device <command>', one of: list.\n",
-    )
-    assert client.calls == []

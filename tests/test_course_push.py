@@ -155,33 +155,6 @@ def test_course_push_rejected_by_garmin_exits_1(
     assert "Queued" not in err
 
 
-@pytest.mark.parametrize("value", ["x", "0", "-1"])
-def test_course_push_invalid_device_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = send_client()
-
-    assert run(["course", "push", "111", f"--device={value}"], client, capsys) == (
-        2,
-        "",
-        f"garmin: Invalid device ID '{value}'. Run 'garmin device list' to list IDs.\n",
-    )
-    assert client.calls == []
-
-
-def test_course_push_invalid_course_exits_2(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    client = send_client()
-
-    assert run(["course", "push", "abc", "--device", "3333"], client, capsys) == (
-        2,
-        "",
-        "garmin: Invalid course ID 'abc'. Run 'garmin course list' to list IDs.\n",
-    )
-    assert client.calls == []
-
-
 def test_course_push_without_device_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

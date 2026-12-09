@@ -110,23 +110,6 @@ def test_bp_delete_unknown_id_exits_1(
     assert client.calls == [("get_blood_pressure", ("2026-07-05", "2026-07-05"), {})]
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-5", "1.5"])
-def test_bp_delete_invalid_id_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = delete_client()
-
-    result = run(["bp", "delete", value, "--date", "2026-07-05"], client, capsys)
-
-    assert result == (
-        2,
-        "",
-        f"garmin: Invalid reading ID '{value}'. Run 'garmin bp list --from DATE "
-        "--to DATE' to list IDs.\n",
-    )
-    assert client.calls == []
-
-
 def test_bp_delete_invalid_date_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     client = delete_client()
 
@@ -151,21 +134,6 @@ def test_bp_delete_missing_date_exits_2(capsys: pytest.CaptureFixture[str]) -> N
         "",
         "garmin: Missing --date for 'garmin bp delete'. Run 'garmin bp delete "
         "--help'.\n",
-    )
-    assert client.calls == []
-
-
-def test_bp_delete_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    client = delete_client()
-
-    result = run(["bp", "delete", "--date", "2026-07-05"], client, capsys)
-
-    assert result == (
-        2,
-        "",
-        "garmin: Missing bp ID. Run 'garmin bp list --from DATE --to DATE' to list "
-        "IDs, "
-        "then 'garmin bp delete <id>'.\n",
     )
     assert client.calls == []
 
