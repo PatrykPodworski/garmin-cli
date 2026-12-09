@@ -77,35 +77,6 @@ def test_pacepro_delete_unknown_id_exits_1(
     assert client.calls == [("connectapi", ("/course-service/pacebands/999",), {})]
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-5", "1.5"])
-def test_pacepro_delete_invalid_id_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = delete_client()
-
-    result = run(["pacepro", "delete", "--", value], client, capsys)
-
-    assert result == (
-        2,
-        "",
-        f"garmin: Invalid PacePro plan ID '{value}'. {LIST_IDS}\n",
-    )
-    assert client.calls == []
-
-
-def test_pacepro_delete_missing_id_exits_2(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    result = run(["pacepro", "delete"], delete_client(), capsys)
-
-    assert result == (
-        2,
-        "",
-        "garmin: Missing pacepro ID. Run 'garmin pacepro list' to list IDs, then "
-        "'garmin pacepro delete <id>'.\n",
-    )
-
-
 def test_pacepro_delete_garmin_error_exits_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

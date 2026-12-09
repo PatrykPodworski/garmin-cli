@@ -15,6 +15,7 @@ from garmin_cli.activity_create import (
     minutes,
     require_time_zone,
 )
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect
 from garmin_cli.dates import parse_datetime
 from garmin_cli.errors import GarminCliError
@@ -67,11 +68,11 @@ def changes(args: argparse.Namespace, stored: dict[str, Any]) -> dict[str, Any]:
 def edit_activity(args: argparse.Namespace, connect: Connect) -> Any:
     given = [option for option in OPTIONS if getattr(args, option[2:]) is not None]
     if not given:
-        args.parser.fail(
-            f"Nothing to change. Give {', '.join(OPTIONS[:-1])} or {OPTIONS[-1]}."
+        fail(
+            args, f"Nothing to change. Give {', '.join(OPTIONS[:-1])} or {OPTIONS[-1]}."
         )
     if args.tz is not None:
-        require_time_zone(args.tz, args.parser.fail)
+        require_time_zone(args, args.tz)
     client = connect()
     stored = fetch_activity(client, args.id)
     recorded = [option for option in given if option in MANUAL_ONLY]
@@ -83,7 +84,7 @@ def edit_activity(args: argparse.Namespace, connect: Connect) -> Any:
         )
     if args.type is not None:
         types = [kind["typeKey"] for kind in client.get_activity_types()]
-        require_type(args.type, types, args.parser.fail)
+        require_type(args, args.type, types)
     client.client.put(
         "connectapi",
         f"/activity-service/activity/{args.id}",

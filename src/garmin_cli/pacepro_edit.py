@@ -2,6 +2,7 @@ import argparse
 from typing import Any
 
 from garmin_cli.activities import nonblank_name
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect
 from garmin_cli.courses import fetch_course
 from garmin_cli.output import note
@@ -28,7 +29,7 @@ def without_stored_keys(part: dict[str, Any]) -> dict[str, Any]:
 
 def edit_plan(args: argparse.Namespace, connect: Connect) -> Any:
     if args.name is None and args.goal_time is None and args.goal_pace is None:
-        args.parser.fail("Nothing to change. Give --name, --goal-time or --goal-pace.")
+        fail(args, "Nothing to change. Give --name, --goal-time or --goal-pace.")
     client = connect()
     stored = fetch_plan(client, args.id)
     summary = stored["paceBandSummary"]

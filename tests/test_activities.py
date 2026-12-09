@@ -268,19 +268,6 @@ def test_activity_raw(capsys: pytest.CaptureFixture[str]) -> None:
     assert result["hr_zones"][0]["zoneNumber"] == 1
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-5", "1.5"])
-@pytest.mark.parametrize("extra", [[], ["--raw"]])
-def test_activity_invalid_id_exits_2_without_login(
-    capsys: pytest.CaptureFixture[str], value: str, extra: list[str]
-) -> None:
-    assert run(["activity", "view", value, *extra], None, capsys) == (
-        2,
-        "",
-        f"garmin: Invalid activity ID '{value}'. Run 'garmin activity list' to list "
-        "IDs.\n",
-    )
-
-
 def test_activity_takes_id_1(capsys: pytest.CaptureFixture[str]) -> None:
     client = activity_client()
 

@@ -233,40 +233,8 @@ def test_pacepro_view_unknown_id_exits_1(capsys: pytest.CaptureFixture[str]) -> 
     assert client.calls == [("connectapi", ("/course-service/pacebands/999",), {})]
 
 
-@pytest.mark.parametrize("value", ["x", "0", "-5"])
-def test_pacepro_view_invalid_id_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = FakeClient()
-
-    assert run(["pacepro", "view", "--", value], client, capsys) == (
-        2,
-        "",
-        f"garmin: Invalid PacePro plan ID '{value}'. {LIST_IDS}\n",
-    )
-    assert client.calls == []
-
-
 def test_pacepro_view_accepts_id_1(capsys: pytest.CaptureFixture[str]) -> None:
     client = FakeClient(connectapi={"paceBandPk": 1})
 
     assert run(["pacepro", "view", "1", "--raw"], client, capsys)[0] == 0
     assert client.calls == [("connectapi", ("/course-service/pacebands/1",), {})]
-
-
-def test_pacepro_view_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(["pacepro", "view"], FakeClient(), capsys) == (
-        2,
-        "",
-        "garmin: Missing pacepro ID. Run 'garmin pacepro list' to list IDs, then "
-        "'garmin pacepro view <id>'.\n",
-    )
-
-
-def test_pacepro_without_command_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(["pacepro"], FakeClient(), capsys) == (
-        2,
-        "",
-        "garmin: No command given. Run 'garmin pacepro <command>', one of: list, "
-        "view, create, edit, delete, push.\n",
-    )

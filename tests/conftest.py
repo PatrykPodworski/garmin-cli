@@ -20,8 +20,9 @@ from garmin_cli.cli import main  # noqa: E402
 
 
 class FakeClient:
-    """Returns `responses[name]` for any `client.name(...)`, or raises it when it is
-    an exception, and records the call."""
+    """Returns `responses[name]` for any `client.name(...)`, raises it when it is
+    an exception, or returns what it returns for the call's arguments when it is
+    callable, and records the call."""
 
     # `Garmin.client`, the HTTP client; a test sets it when the command uses it.
     client: Any
@@ -42,6 +43,8 @@ class FakeClient:
             response = self.responses[name]
             if isinstance(response, BaseException):
                 raise response
+            if callable(response):
+                return response(*args, **kwargs)
             return response
 
         return method

@@ -1,11 +1,11 @@
 import argparse
 import math
-from collections.abc import Callable
-from typing import Any, NoReturn
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from garmin_cli import activity_upload
 from garmin_cli.activities import activity_record, require_type
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect
 from garmin_cli.dates import local_time_zone, parse_datetime
 from garmin_cli.output import note
@@ -58,14 +58,15 @@ def kilocalories(value: str) -> float:
     return number
 
 
-def require_time_zone(time_zone: str, fail: Callable[[str], NoReturn]) -> None:
+def require_time_zone(args: argparse.Namespace, time_zone: str) -> None:
     """Fails with exit 2 unless `time_zone` is an IANA name this machine knows."""
     try:
         ZoneInfo(time_zone)
     except (ZoneInfoNotFoundError, ValueError):
         fail(
+            args,
             f"Unknown time zone '{time_zone}'. Pass --tz with an IANA name, "
-            "for example --tz Europe/Warsaw."
+            "for example --tz Europe/Warsaw.",
         )
 
 
@@ -79,14 +80,15 @@ def create_activity(args: argparse.Namespace, connect: Connect) -> Any:
         args.parser.error(f"the following arguments are required: {', '.join(missing)}")
     time_zone = args.tz or local_time_zone() or ""
     if not time_zone:
-        args.parser.fail(
+        fail(
+            args,
             "Could not find this machine's time zone. "
-            "Pass --tz, for example --tz Europe/Warsaw."
+            "Pass --tz, for example --tz Europe/Warsaw.",
         )
-    require_time_zone(time_zone, args.parser.fail)
+    require_time_zone(args, time_zone)
     client = connect()
     types = [activity_type["typeKey"] for activity_type in client.get_activity_types()]
-    require_type(args.type, types, args.parser.fail)
+    require_type(args, args.type, types)
     # ponytail: the type key title-cased, close to Garmin's display names;
     # read the names from Garmin if one turns out wrong.
     name = args.name or args.type.replace("_", " ").title()

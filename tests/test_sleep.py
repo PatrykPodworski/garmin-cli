@@ -140,11 +140,3 @@ def test_sleep_raw_prints_the_full_response(
         run_sleep(FakeClient(get_sleep_data=NIGHT), "view", "2026-07-05", "--raw") == 0
     )
     assert json.loads(capsys.readouterr().out) == NIGHT
-
-
-def test_sleep_help_documents_both_dates(capsys: pytest.CaptureFixture[str]) -> None:
-    code, help, _err = run(["sleep", "view", "--help"], None, capsys)
-
-    assert code == 0
-    assert "wake-up" in help
-    assert "--night-of" in help

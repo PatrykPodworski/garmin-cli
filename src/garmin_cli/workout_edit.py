@@ -2,6 +2,7 @@ import argparse
 from typing import Any
 
 from garmin_cli import strength
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.errors import GarminCliError
 from garmin_cli.output import note
@@ -28,14 +29,16 @@ def sport_of(workout: dict[str, Any]) -> Any:
 def check_input(args: argparse.Namespace) -> None:
     check_strength(args)
     if args.file is not None and (args.steps is not None or args.name is not None):
-        args.parser.fail(
+        fail(
+            args,
             "Give either --file or --steps and --name, not both. --file replaces the "
-            "whole workout."
+            "whole workout.",
         )
     if args.file is None and args.steps is None and args.name is None:
-        args.parser.fail(
+        fail(
+            args,
             f"Missing --steps, --name or --file for '{args.parser.prog}'. Run "
-            f"'{args.parser.prog} --help'."
+            f"'{args.parser.prog} --help'.",
         )
 
 

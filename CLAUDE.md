@@ -91,8 +91,9 @@ This repository is public. Never commit real Garmin data.
 Read commands are grouped by domain, one module per group (`health.py`, `sleep.py`, …).
 A command that changes Garmin data gets its own module, named `<group>_<verb>.py`, and
 imports shared read helpers from its group. Time and date conversion lives in `dates.py`;
-argument helpers that several groups share (ID validators, `--raw`, `--limit`, `--file`
-sources) live in `arguments.py`. Output helpers (`note()` for a `garmin: …` stderr
+argument helpers that several groups share (`fail(args, message)` for an argument
+error that exits 2, ID validators, `--raw`, `--limit`, `--file` sources) live in
+`arguments.py`. Output helpers (`note()` for a `garmin: …` stderr
 line, `compact()`, `delete_or_preview()`) live in `output.py`; `not_found()` maps
 Garmin's 404 in `errors.py`.
 

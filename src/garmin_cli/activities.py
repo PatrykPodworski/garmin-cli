@@ -6,7 +6,7 @@ import zipfile
 from collections.abc import Callable, Collection
 from datetime import date
 from pathlib import Path, PurePosixPath
-from typing import Any, NoReturn
+from typing import Any
 
 from garminconnect import (
     Garmin,
@@ -14,7 +14,7 @@ from garminconnect import (
     GarminConnectConnectionError,
 )
 
-from garmin_cli.arguments import add_limit_argument, add_raw_argument, positive_id
+from garmin_cli.arguments import add_limit_argument, add_raw_argument, fail, positive_id
 from garmin_cli.client import Connect, GarminClient
 from garmin_cli.dates import add_range_arguments, check_range
 from garmin_cli.errors import ISSUES, GarminCliError, client_error, not_found
@@ -83,17 +83,16 @@ def download_format(value: str) -> str:
     return value
 
 
-def require_type(
-    key: str, keys: Collection[str], fail: Callable[[str], NoReturn]
-) -> None:
+def require_type(args: argparse.Namespace, key: str, keys: Collection[str]) -> None:
     """Fails with exit 2 unless `key` is one of Garmin's activity type `keys`."""
     if key in keys:
         return
     problem = f"Unknown activity type '{key}'."
     if match := difflib.get_close_matches(key, list(keys)):
-        fail(f"{problem} Did you mean '{match[0]}'?")
+        fail(args, f"{problem} Did you mean '{match[0]}'?")
     fail(
-        f"{problem} Use a Garmin type key, like running, cycling or strength_training."
+        args,
+        f"{problem} Use a Garmin type key, like running, cycling or strength_training.",
     )
 
 
@@ -127,7 +126,7 @@ def collect(fetch: Callable[[int, int], list[Any]], limit: int, page: int) -> li
 
 
 def activities(args: argparse.Namespace, connect: Connect) -> Any:
-    check_range(args.start, args.end, args.parser.fail)
+    check_range(args, args.start, args.end)
     client = connect()
     if args.start or args.end:
         # Garmin needs a start date; 2000-01-01 predates any Garmin Connect upload.
@@ -224,17 +223,18 @@ def fit_file(original: bytes, activity_id: str) -> bytes:
 
 
 def activity_download(args: argparse.Namespace, connect: Connect) -> Any:
-    fail: Callable[[str], NoReturn] = args.parser.fail
     if args.output == "-":
         if sys.stdout.isatty():
             fail(
+                args,
                 "--output - writes the file to stdout, which is a terminal. "
-                "Pipe it to another command, or give a file name."
+                "Pipe it to another command, or give a file name.",
             )
     elif not (folder := Path(args.output).parent).is_dir():
         fail(
+            args,
             f"Cannot write '{args.output}': folder '{folder}' does not exist. "
-            "Give a path in an existing folder."
+            "Give a path in an existing folder.",
         )
     client = connect()
     summary = fetch_activity(client, args.id)

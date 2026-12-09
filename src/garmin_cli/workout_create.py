@@ -1,12 +1,11 @@
 import argparse
 import json
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any, NoReturn, cast
+from typing import Any
 
 from garmin_cli import strength
-from garmin_cli.arguments import source_of
+from garmin_cli.arguments import fail, source_of
 from garmin_cli.client import Connect
 from garmin_cli.dates import DATE_WORDS, parse_date
 from garmin_cli.output import note
@@ -22,16 +21,18 @@ def read_json(args: argparse.Namespace) -> Any:
         text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
     except (OSError, UnicodeDecodeError) as error:
         problem = error.strerror if isinstance(error, OSError) else "not UTF-8 text"
-        args.parser.fail(
+        fail(
+            args,
             f"Cannot read {source_of(args)} ({problem}). Pass a workout JSON file, or "
-            "'-' for stdin."
+            "'-' for stdin.",
         )
     try:
         return json.loads(text)
     except json.JSONDecodeError as error:
-        args.parser.fail(
+        fail(
+            args,
             f"Invalid JSON in {source_of(args)} at line {error.lineno}, column "
-            f"{error.colno}: {error.msg}. Fix it and try again."
+            f"{error.colno}: {error.msg}. Fix it and try again.",
         )
 
 
@@ -39,26 +40,25 @@ def read_workout(args: argparse.Namespace) -> dict[str, Any]:
     workout = read_json(args)
     source = source_of(args)
     if not isinstance(workout, dict):
-        args.parser.fail(
+        fail(
+            args,
             f"The workout in {source} is not a JSON object. Pass one workout object "
-            "with workoutName, sportType and workoutSegments."
+            "with workoutName, sportType and workoutSegments.",
         )
     if missing := [key for key in REQUIRED_KEYS if key not in workout]:
-        args.parser.fail(
+        fail(
+            args,
             f"The workout in {source} has no {', '.join(missing)}. A workout needs "
-            "workoutName, sportType and workoutSegments."
+            "workoutName, sportType and workoutSegments.",
         )
-    # `fail` exits, but `args.parser` is untyped, so mypy cannot narrow `workout`.
-    return cast(dict[str, Any], workout)
+    return workout
 
 
 def read_strength(args: argparse.Namespace) -> dict[str, Any]:
     try:
         return strength.build(read_json(args))
     except strength.InvalidWorkout as error:
-        # `args.parser` is untyped; the annotation tells mypy `fail` exits.
-        fail: Callable[[str], NoReturn] = args.parser.fail
-        fail(f"{error.where} in {source_of(args)} {error.problem}")
+        fail(args, f"{error.where} in {source_of(args)} {error.problem}")
 
 
 def read_file(args: argparse.Namespace) -> dict[str, Any]:
@@ -69,9 +69,10 @@ def read_file(args: argparse.Namespace) -> dict[str, Any]:
 
 def check_strength(args: argparse.Namespace) -> None:
     if args.strength and args.file is None:
-        args.parser.fail(
+        fail(
+            args,
             "Option '--strength' reads its workout from --file. Add --file FILE, or "
-            "drop --strength to give steps."
+            "drop --strength to give steps.",
         )
 
 
@@ -80,14 +81,14 @@ def create_input(args: argparse.Namespace) -> dict[str, Any]:
     check_strength(args)
     if args.file is not None:
         if args.name is not None:
-            args.parser.fail(f"Give either NAME and STEPS or --file, not both. {see}")
+            fail(args, f"Give either NAME and STEPS or --file, not both. {see}")
         return read_file(args)
     if args.name is None:
-        args.parser.fail(
-            f"Missing NAME and STEPS, or --file, for '{args.parser.prog}'. {see}"
+        fail(
+            args, f"Missing NAME and STEPS, or --file, for '{args.parser.prog}'. {see}"
         )
     if args.steps is None:
-        args.parser.fail(f"Missing STEPS for '{args.parser.prog}'. {see}")
+        fail(args, f"Missing STEPS for '{args.parser.prog}'. {see}")
     return {"workoutName": args.name, **args.steps}
 
 

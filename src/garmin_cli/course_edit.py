@@ -2,6 +2,7 @@ import argparse
 from typing import Any
 
 from garmin_cli.activities import nonblank_name
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect
 from garmin_cli.course_create import privacy
 from garmin_cli.courses import (
@@ -17,7 +18,7 @@ from garmin_cli.output import note
 
 def edit_course(args: argparse.Namespace, connect: Connect) -> Any:
     if args.name is None and args.privacy is None:
-        args.parser.fail("Nothing to change. Give --name or --privacy.")
+        fail(args, "Nothing to change. Give --name or --privacy.")
     client = connect()
     # Garmin's update takes the full course object, track and elevation included.
     body = fetch_course(client, args.id)

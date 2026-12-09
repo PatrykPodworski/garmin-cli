@@ -94,36 +94,6 @@ def test_activity_delete_unknown_id_exits_1(
     assert client.calls == [("get_activity", ("999",), {})]
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-5", "1.5"])
-def test_activity_delete_invalid_id_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = delete_client()
-
-    result = run(["activity", "delete", value], client, capsys)
-
-    assert result == (
-        2,
-        "",
-        f"garmin: Invalid activity ID '{value}'. Run 'garmin activity list' to list "
-        "IDs.\n",
-    )
-    assert client.calls == []
-
-
-def test_activity_delete_missing_id_exits_2(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    result = run(["activity", "delete"], delete_client(), capsys)
-
-    assert result == (
-        2,
-        "",
-        "garmin: Missing activity ID. Run 'garmin activity list' to list IDs, then "
-        "'garmin activity delete <id>'.\n",
-    )
-
-
 def test_activity_delete_garmin_error_exits_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

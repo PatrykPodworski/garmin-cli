@@ -101,23 +101,6 @@ def test_weight_delete_unknown_id_exits_1(
     assert client.calls == [("get_weigh_ins", ("2026-07-05", "2026-07-05"), {})]
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-5", "1.5"])
-def test_weight_delete_invalid_id_exits_2(
-    capsys: pytest.CaptureFixture[str], value: str
-) -> None:
-    client = delete_client()
-
-    result = run(["weight", "delete", value, "--date", "2026-07-05"], client, capsys)
-
-    assert result == (
-        2,
-        "",
-        f"garmin: Invalid weigh-in ID '{value}'. Run 'garmin weight list --from DATE "
-        "--to DATE' to list IDs.\n",
-    )
-    assert client.calls == []
-
-
 def test_weight_delete_invalid_date_exits_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -163,17 +146,3 @@ def test_weight_delete_garmin_error_exits_1(
         "garmin: Could not reach Garmin Connect (GarminConnectConnectionError: "
         "Server error). Check your internet connection and try again.\n",
     )
-
-
-def test_weight_delete_missing_id_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
-    client = delete_client()
-
-    result = run(["weight", "delete", "--date", "2026-07-05"], client, capsys)
-
-    assert result == (
-        2,
-        "",
-        "garmin: Missing weight ID. Run 'garmin weight list --from DATE --to DATE' to "
-        "list IDs, then 'garmin weight delete <id>'.\n",
-    )
-    assert client.calls == []

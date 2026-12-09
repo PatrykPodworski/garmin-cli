@@ -30,7 +30,7 @@ def bp_readings(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def weight(args: argparse.Namespace, connect: Connect) -> Any:
-    check_range(args.start, args.end, args.parser.fail)
+    check_range(args, args.start, args.end)
     data = connect().get_weigh_ins(args.start.isoformat(), args.end.isoformat())
     if args.raw:
         return data
@@ -59,7 +59,7 @@ def bp_record(reading: dict[str, Any]) -> dict[str, Any]:
 
 
 def blood_pressure(args: argparse.Namespace, connect: Connect) -> Any:
-    check_range(args.start, args.end, args.parser.fail)
+    check_range(args, args.start, args.end)
     data = connect().get_blood_pressure(args.start.isoformat(), args.end.isoformat())
     if args.raw:
         return data

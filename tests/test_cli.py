@@ -124,12 +124,6 @@ def test_version_prints_the_installed_version(
     assert run(["--version"], None, capsys) == (0, f"garmin {version}\n", "")
 
 
-def test_subcommand_help_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    assert help_output(["sleep", "view", "--help"], capsys).startswith(
-        "usage: garmin sleep view"
-    )
-
-
 COMMANDS = (
     "auth, weight, bp, sleep, activity, stats, recovery, workout, exercise, course, "
     "pacepro, device, help"
@@ -143,6 +137,130 @@ CONFLICT = (
     "the wake-up date or 'garmin sleep view --night-of DATE' for the lights-out "
     "date."
 )
+
+
+BAD_IDS = ["abc", "0", "-5", "1.5"]
+
+
+def invalid_ids(
+    argv: list[str], what: str, hint: str, values: list[str] = BAD_IDS
+) -> list[tuple[list[str], str]]:
+    """A row per value: `argv` with `{}` replaced by it, and the error that names
+    `what` with `hint`."""
+    return [
+        (
+            [arg.replace("{}", value) for arg in argv],
+            f"Invalid {what} ID '{value}'. {hint}",
+        )
+        for value in values
+    ]
+
+
+def missing_id(argv: list[str], noun: str, listing: str) -> tuple[list[str], str]:
+    prog = " ".join(["garmin", *argv[:2]])
+    return (
+        argv,
+        f"Missing {noun} ID. Run '{listing}' to list IDs, then '{prog} <id>'.",
+    )
+
+
+LIST = {
+    noun: f"garmin {noun} list" for noun in ("activity", "course", "pacepro", "workout")
+}
+LIST_HINT = {noun: f"Run '{listing}' to list IDs." for noun, listing in LIST.items()}
+BY_DATE = {
+    noun: f"garmin {noun} list --from DATE --to DATE" for noun in ("bp", "weight")
+}
+DEVICE_HINT = "Run 'garmin device list' to list IDs."
+ID_ERRORS = [
+    *invalid_ids(["activity", "view", "{}"], "activity", LIST_HINT["activity"]),
+    *invalid_ids(
+        ["activity", "view", "{}", "--raw"], "activity", LIST_HINT["activity"]
+    ),
+    *invalid_ids(["activity", "delete", "{}"], "activity", LIST_HINT["activity"]),
+    missing_id(["activity", "delete"], "activity", LIST["activity"]),
+    *invalid_ids(
+        ["bp", "delete", "{}", "--date", "2026-07-05"],
+        "reading",
+        f"Run '{BY_DATE['bp']}' to list IDs.",
+    ),
+    missing_id(["bp", "delete", "--date", "2026-07-05"], "bp", BY_DATE["bp"]),
+    *invalid_ids(
+        ["weight", "delete", "{}", "--date", "2026-07-05"],
+        "weigh-in",
+        f"Run '{BY_DATE['weight']}' to list IDs.",
+    ),
+    missing_id(
+        ["weight", "delete", "--date", "2026-07-05"], "weight", BY_DATE["weight"]
+    ),
+    *invalid_ids(
+        ["course", "view", "--", "{}"], "course", LIST_HINT["course"], ["x", "0", "-5"]
+    ),
+    missing_id(["course", "view"], "course", LIST["course"]),
+    *invalid_ids(["course", "delete", "--", "{}"], "course", LIST_HINT["course"]),
+    missing_id(["course", "delete"], "course", LIST["course"]),
+    *invalid_ids(
+        ["course", "push", "{}", "--device", "3333"],
+        "course",
+        LIST_HINT["course"],
+        ["abc"],
+    ),
+    *invalid_ids(
+        ["course", "push", "111", "--device={}"],
+        "device",
+        DEVICE_HINT,
+        ["x", "0", "-1"],
+    ),
+    *invalid_ids(
+        ["pacepro", "view", "--", "{}"],
+        "PacePro plan",
+        LIST_HINT["pacepro"],
+        ["x", "0", "-5"],
+    ),
+    missing_id(["pacepro", "view"], "pacepro", LIST["pacepro"]),
+    *invalid_ids(
+        ["pacepro", "delete", "--", "{}"], "PacePro plan", LIST_HINT["pacepro"]
+    ),
+    missing_id(["pacepro", "delete"], "pacepro", LIST["pacepro"]),
+    *invalid_ids(
+        ["pacepro", "push", "--device", "3333", "--", "{}"],
+        "PacePro plan",
+        LIST_HINT["pacepro"],
+        ["abc", "0", "-5"],
+    ),
+    *invalid_ids(
+        ["pacepro", "push", "501", "--device={}"],
+        "device",
+        DEVICE_HINT,
+        ["x", "0", "-1"],
+    ),
+    missing_id(["pacepro", "push", "--device", "3333"], "pacepro", LIST["pacepro"]),
+    *invalid_ids(
+        ["workout", "view", "{}"], "workout", LIST_HINT["workout"], ["abc", "0"]
+    ),
+    missing_id(["workout", "view"], "workout", LIST["workout"]),
+    *invalid_ids(["workout", "delete", "{}"], "workout", LIST_HINT["workout"]),
+    missing_id(["workout", "delete"], "workout", LIST["workout"]),
+    (
+        ["course"],
+        "No command given. Run 'garmin course <command>', one of: list, view, "
+        "create, push, delete, edit.",
+    ),
+    (
+        ["pacepro"],
+        "No command given. Run 'garmin pacepro <command>', one of: list, view, "
+        "create, edit, delete, push.",
+    ),
+    (["device"], "No command given. Run 'garmin device <command>', one of: list."),
+    (
+        ["recovery"],
+        "No command given. Run 'garmin recovery <command>', one of: view.",
+    ),
+    (
+        ["exercise"],
+        "No command given. Run 'garmin exercise <command>', one of: list.",
+    ),
+]
 
 
 @pytest.mark.parametrize(
@@ -322,6 +440,7 @@ CONFLICT = (
             "Option '--unit=lbs' belongs to 'garmin weight create'. "
             "Move it after 'create'.",
         ),
+        *ID_ERRORS,
     ],
 )
 def test_argument_error_exits_2_with_one_line(

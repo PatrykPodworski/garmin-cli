@@ -311,11 +311,3 @@ def test_sleep_set_garmin_error_on_put(capsys: pytest.CaptureFixture[str]) -> No
         "gave, or rerun with --debug to see Garmin's response.\n"
     )
     assert [call[0] for call in client.calls] == ["get_sleep_data", "put"]
-
-
-def test_sleep_set_help(capsys: pytest.CaptureFixture[str]) -> None:
-    code, help, _err = run(["sleep", "set", "--help"], None, capsys)
-
-    assert code == 0
-    assert help.startswith("usage: garmin sleep set")
-    assert "--start HH:MM" in help

@@ -1,13 +1,12 @@
 import argparse
 import sys
 import tempfile
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any
 from xml.etree import ElementTree
 
 from garmin_cli.activities import nonblank_name, require_type
-from garmin_cli.arguments import local_name, source_of
+from garmin_cli.arguments import fail, local_name, source_of
 from garmin_cli.client import Connect
 from garmin_cli.courses import PRIVACY, summarize
 from garmin_cli.errors import GarminCliError
@@ -57,8 +56,6 @@ def privacy(value: str) -> str:
 
 def read_gpx(args: argparse.Namespace) -> bytes:
     """The GPX bytes, after checking they hold a track or route Garmin can import."""
-    # `args.parser` is untyped; the annotation tells mypy `fail` exits.
-    fail: Callable[[str], NoReturn] = args.parser.fail
     source = source_of(args)
     try:
         data = (
@@ -68,25 +65,28 @@ def read_gpx(args: argparse.Namespace) -> bytes:
         )
     except OSError as error:
         fail(
+            args,
             f"Cannot read {source} ({error.strerror}). Pass a GPX file, or '-' for "
-            "stdin."
+            "stdin.",
         )
     # Python's expat 2.4.1+ rejects entity-expansion bombs and ElementTree never
     # loads external entities, so defusedxml would add nothing here.
     try:
         root = ElementTree.fromstring(data)  # noqa: S314
     except ElementTree.ParseError as error:
-        fail(f"Invalid XML in {source}: {error}. Pass a GPX file.")
+        fail(args, f"Invalid XML in {source}: {error}. Pass a GPX file.")
     if (name := local_name(root.tag)) != "gpx":
         fail(
+            args,
             f"The XML in {source} is <{name}>, not GPX. Pass a GPX file; TCX and FIT "
-            "are not supported."
+            "are not supported.",
         )
     points = sum(local_name(node.tag) in ("trkpt", "rtept") for node in root.iter())
     if points < 2:
         fail(
+            args,
             f"The GPX in {source} has {points} track or route points. A course needs "
-            "at least 2."
+            "at least 2.",
         )
     return data
 
@@ -95,7 +95,7 @@ def create_course(args: argparse.Namespace, connect: Connect) -> Any:
     gpx = read_gpx(args)
     client = connect()
     types = {kind["typeKey"]: kind["typeId"] for kind in client.get_activity_types()}
-    require_type(args.type, types, args.parser.fail)
+    require_type(args, args.type, types)
     stem = "Course" if args.file == "-" else Path(args.file).stem
     # The library reads a path and wants a .gpx suffix, which stdin has not.
     with tempfile.TemporaryDirectory() as folder:

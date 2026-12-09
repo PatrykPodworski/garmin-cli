@@ -2,6 +2,7 @@ import argparse
 from datetime import date
 from typing import Any
 
+from garmin_cli.arguments import fail
 from garmin_cli.client import Connect
 from garmin_cli.dates import gmt_ms, parse_time, sleep_window
 from garmin_cli.errors import GarminCliError
@@ -11,8 +12,9 @@ from garmin_cli.sleep import add_night_arguments, fetch, summarize
 
 def set_sleep(args: argparse.Namespace, connect: Connect) -> Any:
     if args.start == args.end:
-        args.parser.fail(
-            f"--start and --end are both {args.start:%H:%M}. Give two different times."
+        fail(
+            args,
+            f"--start and --end are both {args.start:%H:%M}. Give two different times.",
         )
     client = connect()
     night = fetch(args, client, "id")["dailySleepDTO"]
