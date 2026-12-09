@@ -13,6 +13,7 @@ from garmin_cli.output import compact
 # Workouts per `get_workouts` call, the library's default limit.
 PAGE = 100
 LIST_IDS = "Run 'garmin workout list' to list IDs."
+DURATION = "estimatedDurationInSecs"
 
 
 workout_id = positive_id("workout", LIST_IDS)
@@ -32,13 +33,25 @@ def workout_name(value: str) -> str:
     return value
 
 
+def with_sent_estimate(stored: dict[str, Any], sent: dict[str, Any]) -> dict[str, Any]:
+    """The workout Garmin stored, with the duration estimate garmin-cli sent when
+    Garmin stored 0 or none (#125). Without a sent estimate, Garmin's value stays
+    (#247)."""
+    if stored.get(DURATION) or sent.get(DURATION) is None:
+        return stored
+    return {**stored, DURATION: sent[DURATION]}
+
+
+def minutes(seconds: float | None) -> float | None:
+    return None if seconds is None else seconds / 60
+
+
 def summarize(raw: dict[str, Any]) -> dict[str, Any]:
-    seconds = raw.get("estimatedDurationInSecs")
     summary = {
         "id": raw.get("workoutId"),
         "name": raw.get("workoutName"),
         "sport": (raw.get("sportType") or {}).get("sportTypeKey"),
-        "estimated_duration_min": seconds and seconds / 60,
+        "estimated_duration_min": minutes(raw.get(DURATION)),
         "created": raw.get("createdDate"),
         "updated": raw.get("updateDate"),
     }

@@ -12,7 +12,7 @@ from garmin_cli.dates import DATE_WORDS, parse_date
 from garmin_cli.output import note
 from garmin_cli.steps import EXAMPLE, parse_steps
 from garmin_cli.workout_schedule import schedule
-from garmin_cli.workouts import workout_name
+from garmin_cli.workouts import DURATION, minutes, with_sent_estimate, workout_name
 
 REQUIRED_KEYS = ("workoutName", "sportType", "workoutSegments")
 
@@ -111,13 +111,11 @@ def create_workout(args: argparse.Namespace, connect: Connect) -> Any:
         note(f"Created {what} and scheduled it for {scheduled}.")
     else:
         note(f"Created {what}.")
-    stored = created.get("estimatedDurationInSecs")
-    # Garmin can answer 0 for a strength workout (#125); show the estimate sent.
-    seconds = stored or workout.get("estimatedDurationInSecs", stored)
+    seconds = with_sent_estimate(created, workout).get(DURATION)
     return {
         "id": workout_id,
         "name": created.get("workoutName"),
-        "estimated_duration_min": seconds / 60 if seconds is not None else None,
+        "estimated_duration_min": minutes(seconds),
         "scheduled": scheduled,
     }
 

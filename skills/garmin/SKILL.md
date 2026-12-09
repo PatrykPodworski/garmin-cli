@@ -348,6 +348,8 @@ punctuation and the spaces between words; a word can be part of a longer one
   `"reps": 8` and add "per leg" to the step `note`.
 - `estimated_duration_min` is an estimate: `time_s` as given, 3 seconds per rep,
   times `sets`; lap-button steps count 0, so a workout without times or reps shows 0.
+  When Garmin stores 0, `workout create` and `workout edit` print the estimate sent;
+  a workout sent without one prints Garmin's `0.0`.
 - An unknown exercise exits 2 with `Did you mean '…'?`. Use that name only when it
   is clearly what the user meant; otherwise search again or ask.
 
