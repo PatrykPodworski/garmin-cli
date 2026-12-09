@@ -163,9 +163,5 @@ def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") ->
             type=parse_date,
             help=f"{DATE_WORDS} (default: {shown})",
         )
-    calendar_parser.add_argument(
-        "--raw",
-        action="store_true",
-        help="print the raw Garmin calendar items instead of the summary",
-    )
+    add_raw_argument(calendar_parser)
     calendar_parser.set_defaults(run=calendar)
