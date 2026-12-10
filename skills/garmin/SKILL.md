@@ -19,7 +19,9 @@ Twenty-one commands change data: `garmin weight create`, `garmin weight delete`,
 
 The user logs in, not you. A command that exits 1 with `Not logged in` means
 the saved login is missing or expired: ask the user to run `garmin auth login` in their
-own terminal, because it reads their Keychain password and may ask for an MFA code.
+own terminal, because it reads their Keychain password, or asks for the password on a
+machine without the Keychain, and may ask for an MFA code. Never ask the user for their
+Garmin password, and never set or read `GARMIN_PASSWORD`.
 Leave the token folder (`~/.garminconnect` or `$GARMINTOKENS`) unread.
 `garmin auth status` checks the saved login without reading data: exit 0 prints the
 account's `display_name` and `full_name`, exit 1 with `Not logged in` means the user

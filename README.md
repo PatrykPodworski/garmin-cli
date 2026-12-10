@@ -18,13 +18,28 @@ This puts `garmin` on your `PATH`. From a clone, run it with `uv run garmin` ins
 
 ## Log in
 
-Login works on macOS only, because the password comes from the Keychain.
+Login works on macOS and Linux. Windows is untested.
+
+On macOS, `garmin auth login` reads the password from the Keychain and ignores
+`GARMIN_PASSWORD`:
 
 ```sh
 security add-generic-password -s garmin -a you@example.com -w  # prompts for the password
 export GARMIN_EMAIL=you@example.com
 garmin auth login
 ```
+
+On a machine without the Keychain, such as Linux, it asks for the password in the
+terminal:
+
+```sh
+export GARMIN_EMAIL=you@example.com
+garmin auth login              # prompts for the password, which is not shown
+```
+
+If `GARMIN_PASSWORD` is set there, the command uses it and does not ask. Prefer the
+prompt: a password in an environment variable can leak through the shell history or
+process listings. Use the variable only where nobody can type, such as in a script.
 
 `garmin auth login` asks for an MFA code if your account has one. It always logs in as
 `GARMIN_EMAIL`, even when a saved login exists, and then saves the tokens to
@@ -62,8 +77,8 @@ password stay. It does not contact Garmin. It prints
 | `Not logged in` | Run `garmin auth login`. |
 | `GARMIN_EMAIL is not set` | `export GARMIN_EMAIL=you@example.com` |
 | `No Keychain password` | Add it with the `security add-generic-password` line above. |
-| `'garmin auth login' reads the password from the macOS Keychain` | Log in on a Mac and copy the token folder, or point `GARMINTOKENS` at a copy. With `GARMINTOKENS` set, the message says to copy a token folder from a Mac and point `GARMINTOKENS` at it. |
-| `Garmin rejected the login` | Fix the Keychain password, then run `garmin auth login`. |
+| `No password entered` | Run `garmin auth login` in a terminal and type the password, or set `GARMIN_PASSWORD`. |
+| `Garmin rejected the login` | Fix the password in the Keychain or in `GARMIN_PASSWORD`, or retype it at the prompt, then run `garmin auth login`. |
 | `No MFA code entered` | Run `garmin auth login` in a terminal and type the code. |
 | `Garmin is rate-limiting logins` | Wait about an hour, then run `garmin auth login`. |
 | `GARMINTOKENS holds the token JSON itself` | Set `GARMINTOKENS` to a token folder path, or unset it, then run `garmin auth login`. |
