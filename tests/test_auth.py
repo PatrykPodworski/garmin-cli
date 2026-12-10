@@ -372,19 +372,24 @@ def test_login_without_a_password(
     assert clients == []
 
 
+@pytest.mark.parametrize("password", ["fake-pass", ""])
 @pytest.mark.usefixtures("email")
 def test_login_with_keychain_ignores_garmin_password(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    password: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    monkeypatch.delenv("GARMINTOKENS", raising=False)
     monkeypatch.setenv("GARMIN_PASSWORD", "variable-pass")
-    fake_keychain(monkeypatch)
+    fake_keychain(monkeypatch, stdout=password + "\n")
     prompts = type_password(monkeypatch, lambda: "typed-pass")
     clients = fake_garmin(monkeypatch)
 
     assert main(["auth", "login"], connect=never_connect) == 0
 
-    assert [client.password for client in clients] == ["fake-pass"]
+    assert [client.password for client in clients] == [password]
     assert prompts == []
+    out = capsys.readouterr()
+    assert json.loads(out.out) == {"tokenstore": "~/.garminconnect"}
+    assert out.err == ""
 
 
 def failing_garmin(
