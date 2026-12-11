@@ -1,7 +1,9 @@
 import argparse
+import getpass
 import os
 import subprocess
 import tempfile
+import warnings
 from typing import Any, cast
 
 from garminconnect import (
@@ -67,14 +69,8 @@ def ask_mfa_code() -> str:
     return code
 
 
-def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
-    email = os.environ.get("GARMIN_EMAIL")
-    if not email:
-        raise GarminCliError(
-            "GARMIN_EMAIL is not set.",
-            "Run 'export GARMIN_EMAIL=you@example.com' with your Garmin account email.",
-        )
-    path = tokenstore()
+def keychain_password(email: str) -> str | None:
+    """The password in the macOS Keychain, `None` on a machine without one."""
     try:
         # No shell, and the email is a single argument.
         keychain = subprocess.run(  # noqa: S603
@@ -91,20 +87,41 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
             text=True,
         )
     except FileNotFoundError:
-        raise GarminCliError(
-            "'garmin auth login' reads the password from the macOS Keychain, which is "
-            "not available here.",
-            "Copy a token folder from a Mac that ran 'garmin auth login' and point "
-            "GARMINTOKENS at it."
-            if "GARMINTOKENS" in os.environ
-            else f"Log in on a Mac and copy {tokenstore()} to this machine, or set "
-            "GARMINTOKENS to a copied token folder.",
-        ) from None
+        return None
     if keychain.returncode != 0:
         raise GarminCliError(
             f"No Keychain password for account {email} (service 'garmin').",
             f"Add it with 'security add-generic-password -s garmin -a {email} -w'.",
         )
+    return keychain.stdout.rstrip("\n")
+
+
+def ask_password(email: str) -> str:
+    try:
+        with warnings.catch_warnings():
+            # Without a terminal getpass warns, then reads stdin with echo.
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            password = getpass.getpass(f"Garmin password for {email}: ")
+    except (EOFError, getpass.GetPassWarning):
+        password = ""
+    if not password:
+        raise GarminCliError(
+            "No password entered.",
+            "Run 'garmin auth login' in a terminal and type the password, or set "
+            "GARMIN_PASSWORD.",
+        )
+    return password
+
+
+def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
+    email = os.environ.get("GARMIN_EMAIL")
+    if not email:
+        raise GarminCliError(
+            "GARMIN_EMAIL is not set.",
+            "Run 'export GARMIN_EMAIL=you@example.com' with your Garmin account email.",
+        )
+    path = tokenstore()
+    password = keychain_password(email)
     if holds_token_json(path):
         raise GarminCliError(
             "GARMINTOKENS holds the token JSON itself, so 'garmin auth login' has no "
@@ -112,7 +129,16 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
             "Set GARMINTOKENS to a token folder path, or unset it, and run "
             "'garmin auth login' again.",
         )
-    password = keychain.stdout.rstrip("\n")
+    if password is not None:
+        rejected_fix = (
+            "Check the Keychain password for service 'garmin' and run "
+            "'garmin auth login' again."
+        )
+    elif password := os.environ.get("GARMIN_PASSWORD"):
+        rejected_fix = "Check GARMIN_PASSWORD and run 'garmin auth login' again."
+    else:
+        password = ask_password(email)
+        rejected_fix = "Run 'garmin auth login' again and retype the password."
     client = Garmin(email, password, prompt_mfa=ask_mfa_code)
     try:
         # Garmin.login resumes any session saved in its token store and skips
@@ -123,9 +149,7 @@ def login(_args: argparse.Namespace, _connect: Connect) -> dict[str, str]:
             client.login(empty_store)
     except GarminConnectAuthenticationError:
         raise GarminCliError(
-            f"Garmin rejected the login for {email}.",
-            "Check the Keychain password for service 'garmin' and run "
-            "'garmin auth login' again.",
+            f"Garmin rejected the login for {email}.", rejected_fix
         ) from None
     except GarminConnectTooManyRequestsError:
         raise GarminCliError(
@@ -201,11 +225,12 @@ def logout(args: argparse.Namespace, _connect: Connect) -> dict[str, Any]:
 def register(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     login_parser = commands.add_parser(
         "login",
-        help="log in as GARMIN_EMAIL with the Keychain password, save tokens",
+        help="log in as GARMIN_EMAIL, save tokens",
         description="Logs in to Garmin Connect as GARMIN_EMAIL with the password "
-        "stored in the macOS Keychain (service 'garmin'), asks for an MFA code when "
-        "the account has one, and saves the tokens to ~/.garminconnect or the "
-        "GARMINTOKENS path.",
+        "stored in the macOS Keychain (service 'garmin'). On a machine without the "
+        "Keychain it takes the password from GARMIN_PASSWORD, or asks for it when "
+        "that is not set. Asks for an MFA code when the account has one, and saves "
+        "the tokens to ~/.garminconnect or the GARMINTOKENS path.",
         epilog="example:\n  garmin auth login",
     )
     login_parser.set_defaults(run=login)

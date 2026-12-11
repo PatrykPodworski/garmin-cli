@@ -7,6 +7,12 @@ The release steps are in [README.md](README.md#release).
 
 ## [Unreleased]
 
+### Added
+
+- `garmin auth login` works on Linux: without the macOS Keychain it takes the password
+  from `GARMIN_PASSWORD`, or asks for it in the terminal. On macOS the password still
+  comes from the Keychain only.
+
 ## [1.0.1] - 2026-12-09
 
 ### Changed
