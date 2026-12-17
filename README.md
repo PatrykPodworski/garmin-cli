@@ -1,7 +1,8 @@
 # garmin-cli
 
-`garmin` reads and changes your Garmin Connect data from the terminal, as JSON. It can log a
-weigh-in or a blood pressure reading, adjust a night's sleep times, manage workouts, save GPX files as
+`garmin` reads and changes your Garmin Connect data from the terminal, as JSON. It can log or
+delete weigh-ins and blood pressure readings, adjust a night's sleep times, add, edit, upload or
+delete activities, manage workouts, save GPX files as
 courses, send a course to a watch, rename courses or change their privacy, delete
 courses, and read, create, edit, delete and send PacePro plans. Scripts, agents and people at a terminal can use it. It wraps
 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect).
@@ -9,10 +10,11 @@ courses, and read, create, edit, delete and send PacePro plans. Scripts, agents 
 ## Install
 
 ```sh
-uv tool install git+https://github.com/PatrykPodworski/garmin-cli@v1.0.0
+uv tool install git+https://github.com/PatrykPodworski/garmin-cli@v1.0.1
 ```
 
-The `v1.0.0` tag exists from the 1.0 release on.
+This installs the latest release, `v1.0.1`. Every release from `v1.0.0` on has a
+`vX.Y.Z` tag.
 This puts `garmin` on your `PATH`. From a clone, run it with `uv run garmin` instead.
 `garmin --version` prints the installed version.
 
@@ -1291,6 +1293,8 @@ A release is a `vX.Y.Z` tag and a GitHub release whose notes are the version's
      `uv.lock`.
    - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add
      an empty `## [Unreleased]` above it, and update the links at the bottom.
+   - In `README.md`, under Install, change the tag in the install line and the
+     sentence below it to `vX.Y.Z`.
 2. After the pull request merges, tag the merge commit on `main` and push the tag:
 
    ```sh
