@@ -7,6 +7,8 @@ The release steps are in [README.md](README.md#release).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
 ### Added
 
 - `garmin auth login` works on Linux: without the macOS Keychain it takes the password
@@ -72,6 +74,7 @@ The first release.
   [README.md](README.md#output-and-exit-codes) describes.
 - `skills/garmin/SKILL.md`: a skill that tells agents when and how to call `garmin`.
 
-[Unreleased]: https://github.com/PatrykPodworski/garmin-cli/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/PatrykPodworski/garmin-cli/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/PatrykPodworski/garmin-cli/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/PatrykPodworski/garmin-cli/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/PatrykPodworski/garmin-cli/releases/tag/v1.0.0
